@@ -1,0 +1,2205 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BrawlProdigy AI — Ранговый Драфт Brawl Stars (111 Бойцов • 24 Карты)</title>
+    <!-- Telegram Mini App SDK -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+                    colors: {
+                        obsidian: '#06080d',
+                        card: '#0e131f',
+                        card2: '#151c2e',
+                        card3: '#1d2740',
+                        gold: '#ffb800',
+                        cobalt: '#2484ff',
+                        crimson: '#e8324b'
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        :root {
+            --gold: #ffb800;
+            --cobalt: #2484ff;
+            --crimson: #e8324b;
+        }
+        * { -webkit-tap-highlight-color: transparent; }
+        body {
+            background-color: #06080d;
+            background-image:
+                radial-gradient(ellipse 65% 40% at 15% 0%, rgba(36, 132, 255, 0.14), transparent 60%),
+                radial-gradient(ellipse 65% 40% at 85% 0%, rgba(232, 50, 75, 0.14), transparent 60%),
+                radial-gradient(ellipse 50% 30% at 50% 10%, rgba(255, 184, 0, 0.08), transparent 65%);
+            background-attachment: fixed;
+            color: #f3f6fc;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+        .no-select {
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+        .glass {
+            background: rgba(12, 16, 27, 0.82);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+        }
+        .glass-strong {
+            background: rgba(8, 11, 19, 0.92);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+        }
+
+        /* Signature Prodigy 2.0 Angled Team Banners with Diagonal Sheen */
+        .prodigy-blue {
+            background:
+                repeating-linear-gradient(-45deg, rgba(255,255,255,0.035) 0 8px, transparent 8px 16px),
+                linear-gradient(135deg, #257eff 0%, #1045ad 100%);
+            clip-path: polygon(0 0, 100% 3.5%, 97% 100%, 2% 96%);
+            box-shadow: 0 10px 30px rgba(36, 132, 255, 0.32), inset 0 1px 0 rgba(255,255,255,0.28);
+        }
+        .prodigy-red {
+            background:
+                repeating-linear-gradient(45deg, rgba(255,255,255,0.035) 0 8px, transparent 8px 16px),
+                linear-gradient(135deg, #eb2b4b 0%, #871227 100%);
+            clip-path: polygon(0 3.5%, 100% 0, 98% 96%, 3% 100%);
+            box-shadow: 0 10px 30px rgba(232, 50, 75, 0.32), inset 0 1px 0 rgba(255,255,255,0.28);
+        }
+
+        /* Skewed Prodigy Trapezoid Buttons */
+        .trap-left { clip-path: polygon(0 0, 98% 0, 94% 100%, 0 100%); }
+        .trap-right { clip-path: polygon(6% 0, 100% 0, 100% 100%, 2% 100%); }
+
+        /* Pulsing Gold Turn Border */
+        @keyframes pulseGold {
+            0%, 100% { box-shadow: 0 0 0 2px rgba(255,184,0,0.45), inset 0 0 10px rgba(255,184,0,0.25); }
+            50% { box-shadow: 0 0 0 4px rgba(255,184,0,0.95), inset 0 0 18px rgba(255,184,0,0.55); }
+        }
+        .active-turn-slot {
+            border-style: solid !important;
+            border-color: #ffb800 !important;
+            animation: pulseGold 1.3s infinite ease-in-out;
+        }
+
+        /* Pick Pop-in Animation */
+        @keyframes popIn {
+            0% { transform: scale(0.75); opacity: 0.4; }
+            70% { transform: scale(1.06); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .pop-in { animation: popIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+        /* Ban Diagonal Slash */
+        .ban-slash::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, transparent 43%, #ff3b5c 43%, #ff3b5c 57%, transparent 57%);
+            pointer-events: none;
+        }
+
+        /* Expanding Red Ring on Long Press */
+        @keyframes holdRing {
+            0% { box-shadow: 0 0 0 0 rgba(232, 50, 75, 0.85); transform: scale(0.96); }
+            100% { box-shadow: 0 0 0 8px rgba(232, 50, 75, 0); transform: scale(0.90); }
+        }
+        .holding-card {
+            border-color: #ff3b5c !important;
+            animation: holdRing 0.45s ease-out forwards;
+        }
+
+        /* Iridescent Hypercharge Corner Shimmer */
+        .hc-shimmer {
+            background: linear-gradient(135deg, #f472b6, #a855f7, #38bdf8, #fde047);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            filter: drop-shadow(0 0 5px rgba(168, 85, 247, 0.85));
+        }
+
+        /* Clean Scrollbars */
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: #06080d; }
+        ::-webkit-scrollbar-thumb { background: #232f4d; border-radius: 999px; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { scrollbar-width: none; }
+
+        /* AI Markdown Output */
+        .ai-md h4 { color: #ffb800; font-weight: 800; font-size: 0.92rem; margin: 0.65rem 0 0.3rem; }
+        .ai-md h4:first-child { margin-top: 0; }
+        .ai-md p { margin: 0 0 0.45rem; line-height: 1.55; }
+        .ai-md ul { list-style-type: disc; padding-left: 1.15rem; margin: 0.25rem 0 0.55rem; }
+        .ai-md li { margin-bottom: 0.3rem; line-height: 1.48; }
+        .ai-md strong { color: #ffffff; font-weight: 800; }
+        .ai-md code { background: rgba(255,184,0,0.16); color: #fde047; padding: 0.08rem 0.3rem; border-radius: 0.3rem; font-size: 0.85em; }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .fade-up { animation: fadeUp 0.22s ease-out forwards; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 translate-y-4 opacity-0 pointer-events-none z-[140] px-4 py-2 rounded-full bg-[#131b2e]/95 border border-gold/80 text-xs font-extrabold text-white shadow-2xl transition-all duration-200 whitespace-nowrap max-w-[92vw] truncate"></div>
+
+    <!-- ===================================================================== -->
+    <!-- 1. TOP STICKY GLASS HEADER                                            -->
+    <!-- ===================================================================== -->
+    <header class="sticky top-0 z-50 glass-strong border-b border-white/[0.08]">
+        <div class="max-w-[920px] mx-auto px-3 py-2.5 flex items-center justify-between gap-2">
+            <!-- Left: Prodigy Angled Emblem + PRODIGY AI -->
+            <!-- Right: Live BrawlAPI Pill, Telegram Send, Settings, Copy Draft -->
+            <div class="flex items-center gap-1.5 shrink-0">
+                <div id="apiPill" title="Синхронизация иконок 111 бойцов и 24 карт с BrawlAPI"
+                     class="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10.5px] font-extrabold bg-amber-500/10 text-gold border border-gold/30">
+                    <span id="apiDot" class="w-1.5 h-1.5 rounded-full bg-gold animate-pulse"></span>
+                    <span id="apiStatusText">API 111</span>
+                </div>
+                <button id="tgHeaderBtn" onclick="sendToTelegram()"
+                        class="hidden items-center gap-1 px-2.5 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 text-[11px] font-black text-sky-300 transition active:scale-95">
+                    📤 <span class="hidden sm:inline">В ТГ</span>
+                </button>
+                <button onclick="openSettingsModal()" title="Настройки ИИ и модификаторы"
+                        class="relative px-2.5 h-8 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-gold/45 text-[11px] font-black text-gold inline-flex items-center gap-1 transition active:scale-95">
+                    <span>⚙</span><span>ИИ</span>
+                    <span id="headerModDot" class="hidden absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-purple-400 border-2 border-obsidian"></span>
+                </button>
+                <button onclick="copyDraftSummary()" title="Копировать драфт"
+                        class="w-8 h-8 sm:w-auto sm:px-2.5 rounded-xl bg-card2 hover:bg-card3 border border-white/10 text-xs font-bold text-slate-200 grid sm:inline-flex place-items-center gap-1 transition active:scale-95">
+                    <span>📋</span><span class="hidden sm:inline">Копия</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- MAIN CENTERED CONTAINER (max-w 920px)                                 -->
+    <!-- ===================================================================== -->
+    <main class="max-w-[920px] w-full mx-auto px-3 pt-2.5 pb-24 flex-1">
+
+        <!-- ================================================================= -->
+        <!-- SCREEN 1: DRAFT (PRODIGY 2.0)                                     -->
+        <!-- ================================================================= -->
+        <section id="view-draft" class="block">
+
+            <!-- Player Tag & Pool Row (Prodigy Style) -->
+            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 mb-2.5">
+                <div class="relative flex-1 min-w-[155px]">
+                    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gold font-black text-sm">#</span>
+                    <input id="tagInput" type="text" maxlength="16" placeholder="Тег игрока (#TAG)"
+                           onchange="savePlayerTag()" onkeydown="if(event.key==='Enter') savePlayerTag()"
+                           class="w-full pl-7 pr-3 py-2 rounded-xl bg-card/90 border border-white/10 focus:border-gold/70 text-xs sm:text-sm font-bold text-white placeholder-slate-500 uppercase focus:outline-none transition">
+                </div>
+                <!-- My Pool (Power 11 & HC) Button -->
+                <button onclick="openPoolModal()" title="Мой пул: 11 сила и Гиперзаряды"
+                        class="relative h-9 px-2.5 rounded-xl bg-card border border-white/12 hover:border-gold/60 inline-flex items-center gap-1.5 text-[11px] font-extrabold text-slate-200 hover:text-gold transition active:scale-95 shrink-0">
+                    <span>🎒</span>
+                    <span class="hidden sm:inline">Мой пул</span>
+                    <span id="poolCountBadge" class="px-1.5 py-0.5 rounded-md bg-white/10 text-[10px] font-black text-gold">111</span>
+                    <span id="poolActiveDot" class="hidden absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-obsidian shadow-[0_0_8px_#4ade80]"></span>
+                </button>
+                <!-- Only Mine (Power 11) Toggle -->
+                <button id="onlyMineQuickBtn" onclick="toggleOnlyMine()"
+                        class="h-9 px-2.5 rounded-xl bg-card border border-white/12 text-[11px] font-extrabold text-slate-300 hover:text-white transition active:scale-95 shrink-0">
+                    Только мои (11)
+                </button>
+                <!-- Settings / Modifiers Square Button -->
+                <button onclick="openSettingsModal()" title="Модификаторы и настройки ИИ"
+                        class="relative w-9 h-9 rounded-xl bg-card border border-white/12 hover:border-gold/60 grid place-items-center text-slate-200 hover:text-gold transition active:scale-95 shrink-0">
+                    <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="3"></circle>
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                    </svg>
+                    <span id="modActiveDot" class="hidden absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-purple-400 border-2 border-obsidian shadow-[0_0_8px_#a855f7]"></span>
+                </button>
+            </div>
+
+            <!-- SIGNATURE STICKY VS ARENA -->
+            <div class="sticky top-[53px] z-40 glass-strong border border-white/10 rounded-2xl p-2.5 mb-3 shadow-[0_14px_38px_rgba(0,0,0,0.65)]">
+                <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 sm:gap-2.5">
+                    <!-- BLUE TEAM -->
+                    <div class="prodigy-blue rounded-xl p-2 border border-white/15">
+                        <div class="flex items-center justify-between text-[9.5px] sm:text-[11px] font-black uppercase tracking-wider mb-1.5 px-0.5">
+                            <span class="truncate">СИНИЕ • МЫ</span>
+                            <span id="blueFirstBadge" class="px-1.5 py-0.5 rounded bg-black/45 text-gold border border-gold/50 text-[8.5px]">1-Й</span>
+                        </div>
+                        <div id="bluePickSlots" class="grid grid-cols-3 gap-1.5"></div>
+                        <div class="flex items-center gap-1 mt-1.5 px-0.5">
+                            <span class="text-[8.5px] font-black text-white/75">БАН:</span>
+                            <div id="blueBanSlots" class="flex items-center gap-1"></div>
+                        </div>
+                    </div>
+
+                    <!-- CENTER VS -->
+                    <div class="flex flex-col items-center justify-center gap-1 px-0.5">
+                        <div class="text-xl sm:text-2xl font-black italic text-white drop-shadow-[0_0_14px_rgba(255,184,0,0.65)] leading-none">VS</div>
+                        <div id="phaseChip" class="px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-black bg-amber-500/20 text-gold border border-gold/50 whitespace-nowrap">
+                            БАНЫ 0/6
+                        </div>
+                    </div>
+
+                    <!-- RED TEAM -->
+                    <div class="prodigy-red rounded-xl p-2 border border-white/15">
+                        <div class="flex items-center justify-between text-[9.5px] sm:text-[11px] font-black uppercase tracking-wider mb-1.5 px-0.5">
+                            <span id="redFirstBadge" class="hidden px-1.5 py-0.5 rounded bg-black/45 text-gold border border-gold/50 text-[8.5px]">1-Й</span>
+                            <span class="truncate ml-auto">КРАСНЫЕ • ВРАГ</span>
+                        </div>
+                        <div id="redPickSlots" class="grid grid-cols-3 gap-1.5"></div>
+                        <div class="flex items-center justify-end gap-1 mt-1.5 px-0.5">
+                            <div id="redBanSlots" class="flex items-center gap-1"></div>
+                            <span class="text-[8.5px] font-black text-white/75">:БАН</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Slim Animated Win Probability Bar -->
+                <div class="mt-2">
+                    <div class="flex items-center justify-between text-[10px] font-extrabold mb-1">
+                        <span id="blueWinPct" class="text-sky-400">Синие: 50%</span>
+                        <span id="redWinPct" class="text-rose-400">Красные: 50%</span>
+                    </div>
+                    <div class="h-1.5 rounded-full bg-crimson/90 overflow-hidden flex shadow-inner">
+                        <div id="winbarFill" class="h-full bg-gradient-to-r from-[#1d74f5] to-[#38bdf8] transition-all duration-300" style="width:50%;"></div>
+                    </div>
+                </div>
+
+                <!-- Signature Prodigy Golden-Accent Hint Pill -->
+                <div class="mt-2 flex justify-center">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-[#070a12]/90 border border-white/10 text-[10.5px] font-semibold text-slate-300">
+                        <span class="w-[3px] h-3 rounded-full bg-gold shadow-[0_0_8px_#ffb800]"></span>
+                        <span>Долгое нажатие на бойца — быстрый бан</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- HERO MAP & LIVE RECOMMENDATION CARD (PRODIGY CENTER CARD) -->
+            <div class="bg-card/90 glass border border-gold/25 rounded-2xl p-3 mb-2.5 shadow-xl">
+                <!-- Top Map & Phase Header -->
+                <div class="flex items-center gap-3 pb-2.5 mb-2.5 border-b border-white/[0.08]">
+                    <div onclick="openMapModal()" class="w-12 h-16 rounded-xl overflow-hidden border border-white/20 hover:border-gold cursor-pointer shrink-0 bg-obsidian relative shadow-md">
+                        <div id="heroMapThumb" class="w-full h-full"></div>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <span id="heroMapIcon" class="w-4 h-4 shrink-0 inline-block"></span>
+                                <span id="heroMapName" class="text-sm sm:text-base font-black text-white truncate">Роковая шахта</span>
+                            </div>
+                            <button onclick="openSettingsModal()" id="heroModBadge"
+                                    class="px-2 py-0.5 rounded-full bg-purple-500/15 hover:bg-purple-500/25 border border-purple-400/40 text-[10px] font-extrabold text-purple-200 whitespace-nowrap transition shrink-0">
+                                ⚔ Классика
+                            </button>
+                        </div>
+                        <div id="heroMapSub" class="text-[11px] text-slate-400 truncate mt-0.5">Захват кристаллов • Кусты / Стены</div>
+                        <div class="flex items-center justify-between gap-2 mt-1.5">
+                            <div id="advisorTitle" class="text-xs font-black text-gold truncate">🚫 Топ-баны на карту</div>
+                            <button id="skipBansBtn" onclick="skipBansToPicks()"
+                                    class="text-[10.5px] font-extrabold text-slate-300 hover:text-gold whitespace-nowrap transition">
+                                Пропустить баны →
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2x3 Instant Recommendations -->
+                <div id="recStrip" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+
+                <!-- Smart Draft Warnings -->
+                <div id="warningsBar" class="flex flex-wrap gap-1.5 mt-2.5 empty:hidden"></div>
+
+                <!-- Quick AI Coach Shortcuts right from Draft -->
+                <div class="grid grid-cols-3 gap-1.5 mt-2.5 pt-2.5 border-t border-white/[0.07]">
+                    <button onclick="quickOpenCoach('pick')"
+                            class="py-1.5 px-2 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 border border-purple-400/35 text-[10.5px] font-extrabold text-purple-200 transition active:scale-95 truncate">
+                        🧠 ИИ-Контрпик
+                    </button>
+                    <button onclick="quickOpenCoach('builds')"
+                            class="py-1.5 px-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-[10.5px] font-extrabold text-amber-200 transition active:scale-95 truncate">
+                        ⚡ Билды/Лайны
+                    </button>
+                    <button onclick="quickOpenCoach('wincon')"
+                            class="py-1.5 px-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-[10.5px] font-extrabold text-sky-200 transition active:scale-95 truncate">
+                        🎯 Шансы/План
+                    </button>
+                </div>
+            </div>
+
+            <!-- PRODIGY CONTROL ROW -->
+            <div class="grid grid-cols-12 gap-1.5 mb-2.5">
+                <button onclick="openMapModal()"
+                        class="col-span-5 sm:col-span-5 py-2.5 px-3 rounded-xl bg-card hover:bg-card2 border border-white/15 hover:border-gold text-xs font-extrabold text-white flex items-center justify-between gap-1 transition active:scale-95">
+                    <span class="truncate">🗺 Карта (24)</span>
+                    <span class="text-gold text-[10px]">▾</span>
+                </button>
+                <button id="firstPickBtn" onclick="toggleFirstPick()"
+                        class="col-span-4 sm:col-span-4 py-2.5 px-2 rounded-xl font-black text-[11px] sm:text-xs text-white bg-gradient-to-r from-[#1f78ff] to-[#1148b0] border border-sky-400/45 shadow-[0_4px_16px_rgba(36,132,255,0.3)] transition active:scale-95 truncate">
+                    1-Й: СИНИЕ ⇄
+                </button>
+                <button onclick="undoLastAction()" title="Отменить шаг"
+                        class="col-span-1 sm:col-span-1 py-2.5 rounded-xl bg-card hover:bg-card2 border border-white/15 text-xs font-black text-slate-200 grid place-items-center transition active:scale-95">
+                    ↩
+                </button>
+                <button onclick="resetDraft()" title="Сбросить драфт"
+                        class="col-span-2 sm:col-span-2 py-2.5 px-1 rounded-xl bg-card hover:bg-rose-950/60 border border-white/15 hover:border-rose-500/50 text-[10.5px] sm:text-xs font-black text-rose-300 transition active:scale-95 truncate">
+                    ↺ <span class="hidden sm:inline">СБРОС</span>
+                </button>
+            </div>
+
+            <!-- SIGNATURE SKEWED + ПИКИ / × БАНЫ SWITCHER -->
+            <div class="grid grid-cols-2 gap-1.5 mb-3">
+                <button id="btnModePicks" onclick="setMode('picks')"
+                        class="trap-left py-2.5 font-black text-xs sm:text-sm uppercase tracking-wider border transition bg-card border-white/10 text-slate-400">
+                    + ПИКИ (<span id="picksCount">0/6</span>)
+                </button>
+                <button id="btnModeBans" onclick="setMode('bans')"
+                        class="trap-right py-2.5 font-black text-xs sm:text-sm uppercase tracking-wider border transition bg-gradient-to-r from-[#e8324b] to-[#b91c1c] border-rose-300/60 text-white shadow-[0_6px_22px_rgba(232,50,75,0.3)]">
+                    × БАНЫ (<span id="bansCount">0/6</span>)
+                </button>
+            </div>
+
+            <!-- SEARCH, SORT & CLASS FILTER PILLS -->
+            <div class="flex flex-col gap-2 mb-2.5">
+                <div class="flex gap-1.5">
+                    <div class="relative flex-1">
+                        <input id="searchInput" type="text" oninput="onSearchInput()"
+                               placeholder="Поиск из 111 бойцов: RU / EN..."
+                               class="w-full pl-3.5 pr-8 py-2.5 rounded-xl bg-card border border-white/12 focus:border-gold/70 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none transition">
+                        <button id="searchClear" onclick="clearSearch()"
+                                class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-sm font-bold">✕</button>
+                    </div>
+                    <select id="sortSelect" onchange="renderGrid()"
+                            class="px-2.5 py-2 rounded-xl bg-card border border-white/12 text-xs font-extrabold text-slate-200 focus:outline-none focus:border-gold">
+                        <option value="smart">Топ драфта</option>
+                        <option value="meta">Мета ★</option>
+                        <option value="az">A–Z</option>
+                        <option value="new">Новые</option>
+                    </select>
+                </div>
+                <div id="classFilters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+            </div>
+
+            <!-- CLEAN 4-COLUMN BRAWLER GRID -->
+            <div id="brawlerGrid" class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-7 gap-2 no-select"></div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- SCREEN 2: DEDICATED AI COACH (ИИ-АГЕНТ)                           -->
+        <!-- ================================================================= -->
+        <section id="view-ai" class="hidden fade-up">
+            <div class="bg-card/90 glass border border-purple-500/30 rounded-2xl p-3.5 mb-3 shadow-xl">
+                <!-- Header + Mode Switcher + Clear -->
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                    <div>
+                        <h2 class="text-base font-black text-white flex items-center gap-2">
+                            <span>✨ ИИ-Агент Драфта</span>
+                            <span id="aiModeBadge" class="px-2 py-0.5 rounded-md bg-purple-500/20 text-purple-200 border border-purple-400/40 text-[10px] font-black">GEMINI + AUTO</span>
+                        </h2>
+                        <p class="text-[11px] text-slate-400 mt-0.5">Понимает карту, баны, пики, модификатор и вопросы про всех 111 бойцов</p>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button onclick="openSettingsModal()" class="px-2.5 py-1.5 rounded-xl bg-card2 hover:bg-card3 border border-white/10 text-[11px] font-bold text-slate-200 hover:text-gold transition">⚙ Ключ</button>
+                        <button onclick="clearAiChat()" title="Очистить историю чата" class="px-2.5 py-1.5 rounded-xl bg-card2 hover:bg-rose-950/60 border border-white/10 hover:border-rose-500/40 text-[11px] font-bold text-slate-300 hover:text-rose-200 transition">🗑 Очистить</button>
+                    </div>
+                </div>
+
+                <!-- Mode Toggle Pill: Gemini + Auto-Fallback vs Instant Local -->
+                <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-obsidian/90 border border-white/10 mb-2.5">
+                    <button id="btnAiModeGemini" onclick="setAiMode('gemini')"
+                            class="py-1.5 px-2 rounded-lg text-[11px] font-black transition bg-purple-600/30 text-purple-100 border border-purple-400/50">
+                        ✨ Gemini + Авто-фолбэк
+                    </button>
+                    <button id="btnAiModeLocal" onclick="setAiMode('local')"
+                            class="py-1.5 px-2 rounded-lg text-[11px] font-bold transition text-slate-400 hover:text-white border border-transparent">
+                        ⚡ Мгновенный локальный
+                    </button>
+                </div>
+
+                <!-- Current Draft Context Summary -->
+                <div id="aiContextSummary" class="p-2.5 rounded-xl bg-obsidian/80 border border-white/10 text-[11px] text-slate-300 mb-2.5"></div>
+
+                <!-- 4 Quick Pro Prompt Chips -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 mb-3">
+                    <button onclick="runCoach('pick')"
+                            class="py-2 px-2.5 rounded-xl bg-gradient-to-r from-purple-600/25 to-indigo-600/20 hover:from-purple-600/35 border border-purple-400/45 text-purple-200 text-[11px] font-black transition active:scale-95">
+                        🧠 Разбор контрпика
+                    </button>
+                    <button onclick="runCoach('builds')"
+                            class="py-2 px-2.5 rounded-xl bg-gradient-to-r from-amber-500/25 to-orange-500/20 hover:from-amber-500/35 border border-amber-400/45 text-amber-200 text-[11px] font-black transition active:scale-95">
+                        ⚡ Билды и Лайны
+                    </button>
+                    <button onclick="runCoach('wincon')"
+                            class="py-2 px-2.5 rounded-xl bg-gradient-to-r from-sky-500/25 to-blue-600/20 hover:from-sky-500/35 border border-sky-400/45 text-sky-200 text-[11px] font-black transition active:scale-95">
+                        🎯 Шансы и План
+                    </button>
+                    <button onclick="runCoach('bans')"
+                            class="py-2 px-2.5 rounded-xl bg-gradient-to-r from-rose-600/25 to-red-600/20 hover:from-rose-600/35 border border-rose-400/45 text-rose-200 text-[11px] font-black transition active:scale-95">
+                        🚫 Кого банить?
+                    </button>
+                </div>
+
+                <!-- Scrollable Chat History Container -->
+                <div id="aiChatLog" class="bg-obsidian/90 border border-white/12 rounded-xl p-3 space-y-2.5 min-h-[240px] max-h-[52vh] overflow-y-auto"></div>
+
+                <!-- Interactive Chat Input -->
+                <div class="flex gap-2 mt-3">
+                    <input id="aiQuestion" type="text" placeholder="Спроси: кем контрить Громожаб, гаджет на Честера, что взять против Лу..."
+                           onkeydown="if(event.key==='Enter') askCustomQuestion()"
+                           class="flex-1 px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 focus:border-purple-400 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none">
+                    <button id="aiSendBtn" onclick="askCustomQuestion()"
+                            class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed text-xs font-black text-white transition active:scale-95 shrink-0">
+                        Спросить
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- SCREEN 3: ASHBS DEC 2026 META TIER LIST (★ МЕТА)                  -->
+        <!-- ================================================================= -->
+        <section id="view-meta" class="hidden fade-up">
+            <div class="bg-card/90 glass border border-white/10 rounded-2xl p-3.5 mb-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                    <div>
+                        <h2 class="text-sm sm:text-base font-black text-white flex items-center gap-2">
+                            <span>★ Тир-лист AshBS — Декабрь 2026</span>
+                            <span class="px-2 py-0.5 rounded bg-gold/20 text-gold text-[10px] font-black">111 бойцов</span>
+                        </h2>
+                        <p class="text-[11px] text-slate-400 mt-0.5">Точная раскладка 6★–1★ с трендами <span class="text-emerald-400 font-bold">▲</span>/<span class="text-rose-400 font-bold">▼</span> и NEW. Клик по бойцу → досье и правка ★.</p>
+                    </div>
+                    <button onclick="resetTierOverrides()" class="px-2.5 py-1.5 rounded-xl bg-card2 hover:bg-card3 border border-white/10 text-[11px] font-extrabold text-amber-300">
+                        ↺ Сброс правок
+                    </button>
+                </div>
+                <div id="metaClassFilters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+            </div>
+            <div id="tierListContainer" class="flex flex-col gap-2"></div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- SCREEN 4: ALL 24 RANKED MAPS OVERVIEW (🗺 КАРТЫ)                  -->
+        <!-- ================================================================= -->
+        <section id="view-maps" class="hidden fade-up">
+            <div class="bg-card/90 glass border border-white/10 rounded-2xl p-3.5 mb-3">
+                <h2 class="text-sm sm:text-base font-black text-white mb-1">🗺 Все 24 карты Рангового боя</h2>
+                <p class="text-[11px] text-slate-400 mb-2.5">Нажмите на любую карту, чтобы выбрать её и перейти к драфту</p>
+                <div id="mapsTabFilters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+            </div>
+            <div id="mapsOverviewGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- SCREEN 5: PRO ANALYTICS (🏆 ПРО)                                  -->
+        <!-- ================================================================= -->
+        <section id="view-pro" class="hidden fade-up">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="bg-card/90 glass border border-gold/30 rounded-2xl p-4">
+                    <h3 class="text-sm font-black text-gold mb-2.5">🏆 Топ-10 меты 6★ (AshBS • Декабрь 2026)</h3>
+                    <div class="divide-y divide-white/10 text-xs">
+                        <div class="py-2 flex justify-between gap-2"><b>Громожабы, Честер, Лу</b><span class="text-gold font-extrabold">Ядро контроля</span></div>
+                        <div class="py-2 flex justify-between gap-2"><b>Рико, Мистер П., Мелоди</b><span class="text-gold font-extrabold">Топ-баны WF</span></div>
+                        <div class="py-2 flex justify-between gap-2"><b>Винс ▲, Нори ▲, Вольт ▲</b><span class="text-emerald-400 font-extrabold">Взлёт в 6★</span></div>
+                        <div class="py-2 flex justify-between gap-2"><b>Рэй (6★ NEW) / Руби (5★ NEW)</b><span class="text-purple-300 font-extrabold">Power Couple</span></div>
+                        <div class="py-2 flex justify-between gap-2"><b>Эль Примо, Хэнк, Эш (4★)</b><span class="text-sky-400 font-extrabold">Топ ласт-пик танки</span></div>
+                    </div>
+                </div>
+
+                <div class="bg-card/90 glass border border-white/12 rounded-2xl p-4">
+                    <h3 class="text-sm font-black text-gold mb-2.5">📐 Змейка 1-2-2-1 в антитанковой мете</h3>
+                    <ul class="list-disc pl-4 space-y-1.5 text-xs text-slate-300 leading-relaxed">
+                        <li><b class="text-white">1-й пик:</b> берите универсалов 6★/5★ без жёстких контрпиков (<b>Честер, Лу, Рэй, Гас, Байрон, Джанет, Спайк</b>).</li>
+                        <li><b class="text-white">Танки — только 5–6 пик:</b> раннего танка мгновенно сотрут Честер, Лу, Вольт, Колетт или Отис.</li>
+                        <li><b class="text-white">Ограбление и кусты:</b> <b>Нори (6★)</b> и <b>Мелоди (6★)</b> ломают сейф; <b>Алли (5★ ▲)</b> — лучший ассасин в кустах; <b>Чак (5★ ▲)</b> — король Горячей зоны.</li>
+                    </ul>
+                </div>
+
+                <div class="bg-card/90 glass border border-rose-500/30 rounded-2xl p-4 sm:col-span-2">
+                    <h3 class="text-sm font-black text-rose-300 mb-2">⚠ Главные контрпики и анти-паттерны</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs text-slate-300">
+                        <div class="p-2.5 rounded-xl bg-obsidian/70 border border-white/10">
+                            <div class="font-black text-amber-300 mb-1">Против Громожаб (6★)</div>
+                            Вскрывайте стены (<b>Кольт, Брок, Стю</b>) и давите дайверами (<b>Нори, Эдгар, Мортис</b>).
+                        </div>
+                        <div class="p-2.5 rounded-xl bg-obsidian/70 border border-white/10">
+                            <div class="font-black text-sky-300 mb-1">Против Мистера П. (6★)</div>
+                            Не берите одиночных стрелков. Закрывайте его <b>Хэнком, Эдгаром, Пенни, Скуиком</b>.
+                        </div>
+                        <div class="p-2.5 rounded-xl bg-obsidian/70 border border-white/10">
+                            <div class="font-black text-rose-300 mb-1">Избегайте 1★ (9 бойцов)</div>
+                            <b>Динамайк, Гром, Сэм, Джеки, Клэнси, Джесси, Мико, Пэм, Венди</b> — 0% на про-сцене.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- BOTTOM FIXED FROSTED GLASS NAVIGATION BAR (5 TABS)                    -->
+    <!-- ===================================================================== -->
+    <nav class="fixed bottom-0 inset-x-0 z-50 glass-strong border-t border-white/10 pb-[env(safe-area-inset-bottom)]">
+        <div class="max-w-[920px] mx-auto grid grid-cols-5 px-1.5 py-1.5 gap-1">
+            <button id="nav-draft" onclick="switchTab('draft')" class="flex flex-col items-center justify-center py-1 rounded-xl text-gold bg-gold/10 transition">
+                <span class="text-base leading-none">⚔</span>
+                <span class="text-[10px] font-black mt-1">Драфт</span>
+            </button>
+            <button id="nav-ai" onclick="switchTab('ai')" class="flex flex-col items-center justify-center py-1 rounded-xl text-slate-400 hover:text-white transition">
+                <span class="text-base leading-none">✨</span>
+                <span class="text-[10px] font-bold mt-1">ИИ-Агент</span>
+            </button>
+            <button id="nav-meta" onclick="switchTab('meta')" class="flex flex-col items-center justify-center py-1 rounded-xl text-slate-400 hover:text-white transition">
+                <span class="text-base leading-none">★</span>
+                <span class="text-[10px] font-bold mt-1">Мета</span>
+            </button>
+            <button id="nav-maps" onclick="switchTab('maps')" class="flex flex-col items-center justify-center py-1 rounded-xl text-slate-400 hover:text-white transition">
+                <span class="text-base leading-none">🗺</span>
+                <span class="text-[10px] font-bold mt-1">Карты</span>
+            </button>
+            <button id="nav-pro" onclick="switchTab('pro')" class="flex flex-col items-center justify-center py-1 rounded-xl text-slate-400 hover:text-white transition">
+                <span class="text-base leading-none">🏆</span>
+                <span class="text-[10px] font-bold mt-1">Про</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1: 24-MAP PICKER (BRAWL INSIGHTS PORTRAIT CARDS)                -->
+    <!-- ===================================================================== -->
+    <div id="mapModal" class="fixed inset-0 z-[100] hidden items-center justify-center p-2.5 sm:p-4 bg-black/80 backdrop-blur-md" onclick="if(event.target===this) closeModal('mapModal')">
+        <div class="w-full max-w-3xl max-h-[88vh] flex flex-col bg-card border border-white/15 rounded-2xl p-3.5 shadow-2xl fade-up">
+            <div class="flex items-center justify-between pb-2.5 mb-2.5 border-b border-white/10">
+                <h3 class="text-sm sm:text-base font-black text-white">🗺 Выбор карты (24 ранговых)</h3>
+                <button onclick="closeModal('mapModal')" class="w-8 h-8 rounded-lg bg-card2 text-slate-300 hover:text-white font-bold">✕</button>
+            </div>
+            <div id="mapModeFilters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-2 mb-2"></div>
+            <div id="mapListGrid" class="flex-1 overflow-y-auto grid grid-cols-3 sm:grid-cols-4 gap-2 pr-0.5"></div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: MY POOL (POWER 11 & HYPERCHARGES)                            -->
+    <!-- ===================================================================== -->
+    <div id="poolModal" class="fixed inset-0 z-[100] hidden items-center justify-center p-2.5 sm:p-4 bg-black/80 backdrop-blur-md" onclick="if(event.target===this) closeModal('poolModal')">
+        <div class="w-full max-w-3xl max-h-[88vh] flex flex-col bg-card border border-gold/40 rounded-2xl p-3.5 shadow-2xl fade-up">
+            <div class="flex items-center justify-between pb-2.5 mb-2 border-b border-white/10">
+                <div>
+                    <h3 class="text-sm sm:text-base font-black text-white">🎒 Мой пул: 11 сила и Гиперзаряды</h3>
+                    <p class="text-[11px] text-slate-400">1-й клик — 11 сила (зелёный) • 2-й — + Гиперзаряд ✦ (фиолетовый) • 3-й — убрать</p>
+                </div>
+                <button onclick="closeModal('poolModal')" class="w-8 h-8 rounded-lg bg-card2 text-slate-300 hover:text-white font-bold shrink-0">✕</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 mb-2.5">
+                <button onclick="toggleOnlyMine()" id="modalOnlyMineBtn" class="px-3 py-1.5 rounded-xl text-xs font-black border transition">
+                    Только мои (11)
+                </button>
+                <button onclick="applyPoolPreset('meta')" class="px-2.5 py-1.5 rounded-xl bg-amber-500/20 border border-gold/40 text-[11px] font-extrabold text-amber-200">🔥 Мета 6★+5★ (39)</button>
+                <button onclick="applyPoolPreset('all')" class="px-2.5 py-1.5 rounded-xl bg-card2 border border-white/10 text-[11px] font-bold text-slate-200">Все 111</button>
+                <button onclick="applyPoolPreset('none')" class="px-2.5 py-1.5 rounded-xl bg-rose-500/15 border border-rose-500/35 text-[11px] font-bold text-rose-300">Очистить</button>
+            </div>
+            <div id="poolGrid" class="flex-1 overflow-y-auto grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-1.5 pr-0.5"></div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 3: SETTINGS & 7 RANKED MODIFIERS + GEMINI API KEY               -->
+    <!-- ===================================================================== -->
+    <div id="settingsModal" class="fixed inset-0 z-[100] hidden items-center justify-center p-3 bg-black/80 backdrop-blur-md" onclick="if(event.target===this) closeModal('settingsModal')">
+        <div class="w-full max-w-md max-h-[88vh] overflow-y-auto bg-card border border-white/15 rounded-2xl p-4 shadow-2xl fade-up">
+            <div class="flex items-center justify-between pb-2.5 mb-3 border-b border-white/10">
+                <h3 class="text-sm sm:text-base font-black text-white">⚙ Модификаторы и ИИ-Агент</h3>
+                <button onclick="closeModal('settingsModal')" class="w-8 h-8 rounded-lg bg-card2 text-slate-300 hover:text-white font-bold">✕</button>
+            </div>
+            <div class="text-[11px] font-black uppercase tracking-wider text-purple-300 mb-2">🎲 Модификатор Рангового боя</div>
+            <div id="settingsModList" class="grid grid-cols-1 gap-1.5 mb-4"></div>
+
+            <div class="text-[11px] font-black uppercase tracking-wider text-gold mb-1.5">✨ Gemini API ключ (для GitHub Pages / Telegram)</div>
+            <p class="text-[11px] text-slate-400 mb-2 leading-relaxed">
+                Внутри превью Gemini работает автоматически. Если вы выложили сайт на GitHub Pages или в Telegram Mini App, вставьте бесплатный ключ из Google AI Studio — либо используйте режим <b>«⚡ Мгновенный локальный»</b> без ключа.
+            </p>
+            <input id="geminiKeyInput" type="password" placeholder="AIzaSy..."
+                   class="w-full px-3 py-2 rounded-xl bg-obsidian border border-white/15 focus:border-gold text-xs text-white placeholder-slate-500 focus:outline-none mb-2">
+            <div id="apiTestStatus" class="hidden text-[11px] font-bold px-2.5 py-2 rounded-xl border mb-2.5"></div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <button id="testApiBtn" onclick="testGeminiConnection()"
+                        class="px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/45 text-xs font-extrabold text-sky-200 transition">
+                    🔌 Проверить соединение
+                </button>
+                <div class="flex gap-1.5">
+                    <button onclick="clearApiKey()" class="px-3 py-1.5 rounded-xl bg-card2 text-xs font-bold text-slate-300">Очистить</button>
+                    <button onclick="saveApiKey()" class="px-4 py-1.5 rounded-xl bg-gold text-obsidian text-xs font-black">Сохранить</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 4: BRAWLER DOSSIER (COUNTERS, MAPS, BUILD, 1★–6★ OVERRIDE)      -->
+    <!-- ===================================================================== -->
+    <div id="dossierModal" class="fixed inset-0 z-[100] hidden items-center justify-center p-3 bg-black/80 backdrop-blur-md" onclick="if(event.target===this) closeModal('dossierModal')">
+        <div id="dossierContent" class="w-full max-w-lg max-h-[88vh] overflow-y-auto bg-card border border-gold/40 rounded-2xl p-4 shadow-2xl fade-up"></div>
+    </div>
+
+<script>
+/* ============================================================================
+   0. TELEGRAM WEBAPP SDK INTEGRATION
+   ============================================================================ */
+const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+const isInTelegram = Boolean(tg && tg.initData);
+
+function haptic(type = "light") {
+    try { tg?.HapticFeedback?.impactOccurred(type); } catch (e) {}
+}
+
+if (tg) {
+    try {
+        tg.ready();
+        tg.expand();
+        tg.setHeaderColor?.("#06080d");
+        tg.setBackgroundColor?.("#06080d");
+    } catch (e) {}
+}
+
+/* ============================================================================
+   1. EXACT VERIFIED 111 BRAWLERS — ASHBS DECEMBER 2026 TIER LIST
+      Supercell IDs 16000000–16000113 (skipping ONLY 16000033, 16000055, 16000088)
+      6★: 10 | 5★: 29 | 4★: 25 | 3★: 17 | 2★: 21 | 1★: 9 => TOTAL = 111
+   ============================================================================ */
+const RAW_BRAWLERS = [
+    [16000000,"Shelly","Шелли","Damage",2,"down",["antiTank","wallBreak","bush"],["bb","gg"],"Глиняные голуби • Контузия"],
+    [16000001,"Colt","Кольт","Damage",5,"up",["wallBreak","heistDps","sniper","quickfire"],["hs","bb","ko"],"Серебряная пуля • Магнум"],
+    [16000002,"Bull","Булл","Tank",3,"",["tank","bush","heistDps"],["hs","bb"],"Топотун • Крепкий парень"],
+    [16000003,"Brock","Брок","Marksman",5,"",["sniper","wallBreak","heistDps"],["ko","bn","hs"],"Топливо для ракет • Больше ракет"],
+    [16000004,"Rico","Рико","Damage",6,"",["controller","laneControl","antiTank","quickfire"],["bb","gg","hz"],"Мультимяч • Отступление робота"],
+    [16000005,"Spike","Спайк","Damage",5,"",["antiTank","antiAssassin","controller","heistDps"],["gg","hs","bb"],"Кактус жизни • Кручёная подача"],
+    [16000006,"Barley","Барли","Artillery",4,"",["thrower","controller","laneControl"],["hz","hs","gg"],"Липкий сироп • Медикамент"],
+    [16000007,"Jessie","Джесси","Controller",1,"",["controller","heistDps"],["hs","hz"],"Пружинка • Подзарядка"],
+    [16000008,"Nita","Нита","Damage",3,"",["tank","antiTank","bush","heistDps"],["bb","hs","gg"],"Медвежьи лапы • Гипермедведь"],
+    [16000009,"Dynamike","Динамайк","Artillery",1,"",["thrower","wallBreak"],["bb","ko","hs"],"Тяжёлый ранец • Демонтаж"],
+    [16000010,"El Primo","Эль Примо","Tank",4,"",["tank","antiTank","wallBreak"],["bb","hz"],"Бросок через бедро • Метеоритный рывок"],
+    [16000011,"Mortis","Мортис","Assassin",5,"",["assassin","mobility","antiThrower"],["bb","gg","bn"],"Выживаемость • Свёрнутая змея"],
+    [16000012,"Crow","Ворон","Assassin",2,"",["controller","antiHeal","heistDps","quickfire"],["hs","gg","hz"],"Замедляющий токсин • Особый яд"],
+    [16000013,"Poco","Поко","Support",3,"",["support","heal","laneControl"],["hz","bb","gg"],"Камертон • Да-капо!"],
+    [16000014,"Bo","Бо","Controller",3,"down",["controller","bush","laneControl"],["gg","hz","ko"],"Тотем • Ловушка для медведя"],
+    [16000015,"Piper","Пайпер","Marksman",5,"",["sniper","wallBreak","antiAssassin"],["ko","bn","gg"],"Автоприцел • Засада"],
+    [16000016,"Pam","Пэм","Support",1,"down",["support","tank","heal"],["hz","gg"],"Пылесос • Мамина забота"],
+    [16000017,"Tara","Тара","Damage",3,"",["controller","bush","antiAssassin"],["gg","bb"],"Потусторонняя поддержка • Тёмный портал"],
+    [16000018,"Darryl","Дэррил","Tank",3,"",["tank","assassin","heistDps","mobility"],["ko","hs","bb"],"Ротатор • Стальные обручи"],
+    [16000019,"Penny","Пенни","Controller",4,"down",["controller","antiSniper","heistDps"],["hz","gg","hs"],"Солёная бочка • Мастер-взрыв"],
+    [16000020,"Frank","Фрэнк","Tank",2,"",["tank","wallBreak","bush"],["bb","hz","gg"],"Шумоподавитель • Губка"],
+    [16000021,"Gene","Джин","Controller",4,"",["controller","support","sniper","antiAssassin","quickfire"],["ko","bn","gg"],"Духовой выстрел • Волшебный туман"],
+    [16000022,"Tick","Тик","Artillery",2,"",["thrower","controller","antiAssassin"],["ko","bn","hz"],"Последний ура • Самовосстановление"],
+    [16000023,"Leon","Леон","Assassin",4,"up",["assassin","mobility","bush","quickfire"],["ko","bn","gg"],"Леденец-невидимка • Тайное лекарство"],
+    [16000024,"Rosa","Роза","Tank",2,"",["tank","bush"],["gg","bb","hz"],"Недружелюбные кусты • Отдых на природе"],
+    [16000025,"Carl","Карл","Damage",4,"",["laneControl","mobility","antiThrower"],["gg","hs","bb"],"Летающий крюк • Защитный пируэт"],
+    [16000026,"Bibi","Биби","Tank",3,"",["tank","mobility","bush"],["bb","hz","hs"],"Витаминка • Готовность к удару"],
+    [16000027,"8-Bit","8-БИТ","Damage",5,"",["sniper","heistDps","support","quickfire"],["gg","hs","hz"],"Чит-картридж • Проводное соединение"],
+    [16000028,"Sandy","Сэнди","Controller",2,"",["controller","bush","support"],["gg","bb","hz"],"Сладкие сны • Вредный песок"],
+    [16000029,"Bea","Беа","Marksman",2,"",["sniper","antiTank"],["bb","gg","ko"],"Медовая патока • Мгновенная перезарядка"],
+    [16000030,"Emz","Эмз","Controller",5,"",["controller","antiTank","laneControl"],["hz","bb","gg"],"Френдзона • Плохая карма"],
+    [16000031,"Mr. P","Мистер П.","Controller",6,"",["controller","antiSniper","laneControl"],["ko","bn","gg","hz"],"Подкрепление • Вращающаяся дверь"],
+    [16000032,"Max","Макс","Support",4,"down",["support","mobility","antiSniper","quickfire"],["bb","gg","hz"],"Защитный фазовый • Беги и стреляй"],
+    [16000034,"Jacky","Джеки","Tank",1,"",["tank","bush","antiAssassin"],["bb","hz"],"Пневмоусилитель • Контрдавление"],
+    [16000035,"Gale","Гэйл","Controller",5,"",["controller","antiTank","antiAssassin","quickfire"],["bb","hz","gg"],"Северный ветер • Леденящий снег"],
+    [16000036,"Nani","Нани","Marksman",3,"",["sniper","antiSniper","antiAssassin"],["ko","bn"],"Возврат к отправителю • Автофокус"],
+    [16000037,"Sprout","Спраут","Artillery",4,"",["thrower","controller","antiSniper"],["ko","bn","gg"],"Пересадка • Разрастание"],
+    [16000038,"Surge","Вольт","Damage",6,"up",["antiTank","antiAssassin","mobility","laneControl"],["bb","gg","hz"],"Щит силы • Подавать холодным"],
+    [16000039,"Colette","Колетт","Damage",5,"",["antiTank","heistDps"],["hs","bb","hz"],"Есть! • Массовый сбор"],
+    [16000040,"Amber","Эмбер","Controller",5,"",["controller","bush","heistDps","laneControl"],["hz","gg","hs"],"Танцующее пламя • Липкое масло"],
+    [16000041,"Lou","Лу","Controller",6,"",["controller","antiTank","antiAssassin","laneControl"],["hz","bb","gg"],"Лавина • Гипотермия"],
+    [16000042,"Byron","Байрон","Support",5,"",["support","sniper","heal","antiHeal"],["ko","bn","gg"],"Усилитель • Недомогание"],
+    [16000043,"Edgar","Эдгар","Assassin",5,"",["assassin","antiThrower","heistDps"],["hs","ko","bb"],"Погнали • Кулачный бой"],
+    [16000044,"Ruffs","Гавс","Support",5,"",["support","wallBreak","laneControl"],["gg","ko","bb"],"Авиаподдержка • Полевой паёк"],
+    [16000045,"Stu","Стю","Assassin",5,"",["mobility","wallBreak","antiSniper","laneControl"],["bb","gg","hz"],"Прорыв • Газохил"],
+    [16000046,"Belle","Бель","Marksman",4,"",["sniper","controller","laneControl"],["ko","bn","gg"],"Яйцо в гнезде • Позитивная обратная связь"],
+    [16000047,"Squeak","Скуик","Controller",4,"down",["controller","laneControl"],["hz","gg","ko"],"Остаток • Цепная реакция"],
+    [16000048,"Grom","Гром","Artillery",1,"",["thrower","antiSniper"],["ko","bn"],"Сторожевая башня • Икс-фактор"],
+    [16000049,"Buzz","Базз","Assassin",4,"",["assassin","tank","bush","antiThrower"],["bb","gg","ko"],"Запасной буй • Острый взгляд"],
+    [16000050,"Griff","Грифф","Controller",4,"down",["antiTank","wallBreak","antiAssassin","heistDps","quickfire"],["bb","hz","hs"],"Копилка • Деловая хватка"],
+    [16000051,"Ash","Эш","Tank",4,"down",["tank","bush","antiSniper"],["bb","gg","hz"],"Успокоительное • Первый удар"],
+    [16000052,"Meg","Мэг","Tank",2,"",["tank","antiTank","controller"],["hz","gg","bb"],"Джолт • Силовое поле"],
+    [16000053,"Lola","Лола","Damage",2,"",["laneControl","heistDps","quickfire"],["gg","hs","hz"],"Заморозка кадра • Импровизация"],
+    [16000054,"Fang","Фэнг","Assassin",2,"",["assassin","antiSniper","antiThrower"],["bb","ko","bn"],"Удар с разворота • Свежие кроссы"],
+    [16000056,"Eve","Ева","Damage",3,"",["sniper","antiSniper","laneControl"],["ko","bn","gg"],"Надо бежать • Счастливый сюрприз"],
+    [16000057,"Janet","Джанет","Marksman",5,"up",["controller","bush","mobility","laneControl"],["gg","hz","ko"],"Бас-бустер • Вокальная разминка"],
+    [16000058,"Bonnie","Бонни","Marksman",2,"",["sniper","assassin","heistDps"],["ko","hs","bn"],"Сахарный прилив • Чёрный порох"],
+    [16000059,"Otis","Отис","Controller",5,"up",["controller","antiTank","antiAssassin","quickfire"],["bb","gg","hz"],"Дремлющая звезда • Дозаправка"],
+    [16000060,"Sam","Сэм","Assassin",1,"",["tank","assassin","mobility"],["bb","gg"],"Магнитное поле • От души"],
+    [16000061,"Gus","Гас","Support",5,"up",["support","sniper","antiAssassin"],["ko","bn","gg"],"Взрыватель духов • Духовное единение"],
+    [16000062,"Buster","Бастер","Tank",2,"",["tank","support","antiSniper"],["ko","bn","bb"],"Замедленная съёмка • Кевларовый жилет"],
+    [16000063,"Chester","Честер","Damage",6,"",["antiTank","antiAssassin","wallBreak","laneControl","quickfire"],["bb","gg","hz"],"Пряные кубики • Колокольчики"],
+    [16000064,"Gray","Грей","Support",5,"",["support","sniper","wallBreak","mobility"],["ko","bn","hz"],"Трость • Фальшивая травма"],
+    [16000065,"Mandy","Мэнди","Marksman",5,"",["sniper","antiSniper"],["ko","bn"],"Карамельный пульс • В моих глазах"],
+    [16000066,"R-T","R-T","Damage",4,"",["sniper","antiAssassin","antiTank"],["ko","bn","gg"],"Вне линии • Запись"],
+    [16000067,"Willow","Виллоу","Controller",5,"",["thrower","controller","antiTank"],["bb","hz","gg"],"Погружение • Одержимость"],
+    [16000068,"Maisie","Мэйси","Marksman",3,"down",["antiTank","antiAssassin"],["bb","hz","gg"],"Разъединение • Тремор"],
+    [16000069,"Hank","Хэнк","Tank",4,"",["tank","controller","antiThrower"],["hz","bb","ko"],"Баррикада • Лопнет!"],
+    [16000070,"Cordelius","Корделиус","Assassin",3,"",["assassin","antiTank","antiAssassin","bush"],["gg","bb","ko"],"Ядовитый гриб • Комбо-грибы"],
+    [16000071,"Doug","Даг","Support",2,"",["tank","support","heal","bush"],["bb","hz"],"Двойная сосиска • Фастфуд"],
+    [16000072,"Pearl","Перл","Damage",5,"",["antiAssassin","sniper","wallBreak","quickfire"],["ko","bn","gg"],"Пережарка • Тепловой щит"],
+    [16000073,"Chuck","Чак","Damage",5,"up",["heistDps","mobility","laneControl"],["hz","hs"],"Смена маршрута • Пит-стоп"],
+    [16000074,"Charlie","Чарли","Controller",3,"",["controller","antiTank","antiAssassin"],["gg","bb","ko"],"Пауки • Пищеварение"],
+    [16000075,"Mico","Мико","Assassin",1,"down",["assassin","antiThrower","mobility"],["ko","hs"],"Обрезка • Угоняй"],
+    [16000076,"Kit","Кит","Support",3,"up",["support","assassin","heal","antiSniper"],["ko","bn","gg"],"Картонная коробка • Жажда власти"],
+    [16000077,"Larry & Lawrie","Ларри и Лори","Artillery",4,"",["thrower","controller","antiAssassin"],["ko","hz","gg"],"Приказ: отступить • Протокол: защита"],
+    [16000078,"Melodie","Мелоди","Assassin",6,"",["assassin","mobility","heistDps","antiSniper"],["hs","bb","gg"],"Интерлюдия • Быстрый ритм"],
+    [16000079,"Angelo","Анджело","Marksman",5,"",["sniper","mobility","antiSniper"],["ko","bn","hs"],"Мастер побега • Усилитель"],
+    [16000080,"Draco","Драко","Tank",3,"down",["tank","antiAssassin","laneControl"],["hz","bb","gg"],"Последний бой • Шреддинг"],
+    [16000081,"Lily","Лили","Assassin",2,"",["assassin","bush","antiSniper","antiThrower"],["gg","ko","bb"],"Исчезновение • Острота"],
+    [16000082,"Berry","Берри","Support",5,"",["support","thrower","heal","controller"],["hz","hs","bb"],"Дружба — это чудо • Пол — это лава"],
+    [16000083,"Clancy","Клэнси","Damage",1,"",["antiTank","heistDps"],["bb","hs","hz"],"Быстрая перезарядка • Накачка"],
+    [16000084,"Moe","Мо","Damage",4,"",["antiAssassin","mobility","laneControl"],["gg","bb","hz"],"Коп-стоп • Прыг-скок"],
+    [16000085,"Kenji","Кэндзи","Assassin",3,"down",["assassin","antiThrower","mobility","bush"],["gg","bb","hz"],"Хосомаки • Нигири"],
+    [16000086,"Shade","Шейд","Assassin",2,"down",["assassin","antiThrower","mobility"],["bb","gg","ko"],"Длинные руки • Жуткий холод"],
+    [16000087,"Juju","Джуджу","Artillery",4,"",["thrower","controller","antiAssassin","bush"],["ko","gg","hz"],"Стихийный шарм • Онемение"],
+    [16000089,"Meeple","Мипл","Controller",3,"",["controller","wallBreak","laneControl"],["ko","gg","bb"],"Особняк ярости • Не бросай кубик"],
+    [16000090,"Ollie","Олли","Tank",3,"",["tank","controller","mobility"],["bb","gg","hz"],"Регулировка • Ренегат"],
+    [16000091,"Lumi","Луми","Damage",5,"",["controller","antiTank","laneControl"],["hz","gg","bb"],"Удар холода • Полураспад"],
+    [16000092,"Finx","Финкс","Controller",4,"",["controller","antiSniper","laneControl"],["hz","gg","ko"],"Назад в прошлое • Иероглиф"],
+    [16000093,"Jae-yong","Джэ-ён","Support",2,"",["support","heal","mobility"],["bb","hz","gg"],"Рабочий режим • Сверхурочные"],
+    [16000094,"Kaze","Казэ","Assassin",4,"",["assassin","mobility","antiSniper"],["bb","gg","ko"],"Веер ветра • Теневой шаг"],
+    [16000095,"Alli","Алли","Assassin",5,"up",["assassin","bush","mobility","antiThrower"],["gg","bb","hs"],"Болотный рывок • Охота"],
+    [16000096,"Trunk","Транк","Tank",2,"",["tank","controller","bush"],["hz","bb"],"Рой муравьёв • Кора"],
+    [16000097,"Mina","Мина","Damage",5,"",["mobility","laneControl","antiTank"],["bb","gg","hz"],"Ритм капоэйры • Вихрь"],
+    [16000098,"Ziggy","Зигги","Controller",2,"",["controller","antiAssassin","laneControl"],["gg","hz","ko"],"Шляпа-фокус • Разряд"],
+    [16000099,"Pierce","Пирс","Marksman",4,"",["sniper","antiTank","wallBreak"],["ko","bn","gg"],"Пробивной выстрел • Прицел"],
+    [16000100,"Gigi","Джиджи","Assassin",2,"down",["assassin","mobility","antiThrower"],["bb","gg","ko"],"Пируэт • Бис"],
+    [16000101,"Glowy","Глоуи","Support",4,"up",["support","controller","heal"],["hz","hs","gg"],"Биолюминесценция • Луч"],
+    [16000102,"Sirius","Сириус","Controller",4,"down",["controller","antiTank","laneControl"],["gg","hz","ko"],"Тёмная материя • Коллапс"],
+    [16000103,"Najia","Наджия","Damage",5,"",["sniper","controller","laneControl"],["ko","bn","gg"],"Песчаная вуаль • Мираж"],
+    [16000104,"Damian","Дамиан","Tank",2,"down",["tank","antiAssassin","wallBreak"],["bb","hz","gg"],"Тяжёлый удар • Броня"],
+    [16000105,"Starr Nova","Старр Нова","Assassin",4,"",["assassin","mobility","antiSniper"],["ko","gg","bn"],"Звёздная вспышка • Орбита"],
+    [16000106,"Bolt","Болт","Tank",2,"",["tank","mobility","wallBreak"],["bb","hz","gg"],"Турбо-разряд • Перегрузка"],
+    [16000107,"Nori","Нори","Assassin",6,"up",["assassin","mobility","heistDps","antiThrower"],["hs","bb","gg","ko"],"Sushi Snack • Bigger Net"],
+    [16000108,"Wendy","Венди","Support",1,"down",["support","heal","laneControl"],["ko","bn","gg"],"Порыв ветра • Щит"],
+    [16000109,"Cosmo","Космо","Controller",4,"",["controller","laneControl","antiAssassin"],["gg","hz","ko"],"Грави-пульс • Чёрная дыра"],
+    [16000110,"Vince","Винс","Damage",6,"up",["antiTank","laneControl","mobility","wallBreak"],["bb","gg","hz","hs"],"Доппио • Мотыльки (Гипер)"],
+    [16000111,"Thunder Frogs","Громожабы","Artillery",6,"",["thrower","controller","mobility","heal"],["gg","hz","bb","ko"],"Успокаивающий шок • Болотный топот"],
+    [16000112,"Rey","Рэй","Marksman",6,"",["sniper","antiTank","laneControl"],["ko","bn","gg","bb"],"Двойной импульс • Power Couple"],
+    [16000113,"Ruby","Руби","Damage",5,"",["antiAssassin","laneControl","heistDps","mobility"],["gg","bb","hs","hz"],"Рубиновый щит • Power Couple"]
+];
+
+const CLASS_RU = {
+    Damage: "Урон", Tank: "Танк", Assassin: "Убийца", Marksman: "Стрелок",
+    Controller: "Контроль", Artillery: "Артиллерия", Support: "Поддержка"
+};
+const CLASS_GRADIENTS = {
+    Damage: "linear-gradient(135deg,#ef4444,#991b1b)",
+    Tank: "linear-gradient(135deg,#3b82f6,#1d4ed8)",
+    Assassin: "linear-gradient(135deg,#a855f7,#6d28d9)",
+    Marksman: "linear-gradient(135deg,#06b6d4,#0e7490)",
+    Controller: "linear-gradient(135deg,#eab308,#a16207)",
+    Artillery: "linear-gradient(135deg,#f97316,#c2410c)",
+    Support: "linear-gradient(135deg,#22c55e,#15803d)"
+};
+
+const tierOverrides = JSON.parse(localStorage.getItem("bp_tier_overrides") || "{}");
+const BRAWLERS = RAW_BRAWLERS.map(r => ({
+    id: r[0], en: r[1], ru: r[2], cls: r[3],
+    defaultStars: r[4], stars: tierOverrides[r[0]] || r[4],
+    trend: r[5], tags: r[6], bestModes: r[7], build: r[8],
+    isNew: r[0] === 16000112 || r[0] === 16000113,
+    img: `https://cdn.brawlify.com/brawlers/borders/${r[0]}.png`,
+    imgAlt: `https://cdn.brawlify.com/brawlers/borderless/${r[0]}.png`,
+    gadgets: [], starPowers: []
+}));
+const BRAWLER_MAP = Object.fromEntries(BRAWLERS.map(b => [b.id, b]));
+
+/* ============================================================================
+   2. ALL 24 RANKED MAPS (6 MODES × 4 MAPS)
+   ============================================================================ */
+const MODE_META = {
+    gg: { name: "Захват кристаллов", short: "Кристаллы", color: "#a855f7", svg: `<svg viewBox="0 0 24 24" class="w-full h-full"><polygon points="12,2 20,7 18,18 12,22 6,18 4,7" fill="#c084fc" stroke="#581c87" stroke-width="1.8"/><polygon points="12,2 16,8 12,14 8,8" fill="#f3e8ff" opacity="0.65"/></svg>` },
+    bb: { name: "Броулбол", short: "Броулбол", color: "#3b82f6", svg: `<svg viewBox="0 0 24 24" class="w-full h-full"><circle cx="12" cy="12" r="9.5" fill="#eff6ff" stroke="#1e3a8a" stroke-width="2"/><polygon points="12,7 16,10 14.5,15 9.5,15 8,10" fill="#2563eb"/></svg>` },
+    hs: { name: "Ограбление", short: "Ограбление", color: "#ef4444", svg: `<svg viewBox="0 0 24 24" class="w-full h-full"><rect x="3" y="5" width="18" height="14" rx="3" fill="#60a5fa" stroke="#1e3a8a" stroke-width="1.8"/><circle cx="10" cy="12" r="3" fill="#e0f2fe" stroke="#1e3a8a" stroke-width="1.5"/><polygon points="15,13 20,11 21,17 16,19" fill="#c084fc" stroke="#581c87" stroke-width="1.2"/></svg>` },
+    bn: { name: "Награда за поимку", short: "Награда", color: "#06b6d4", svg: `<svg viewBox="0 0 24 24" class="w-full h-full"><polygon points="12,2 15,8.5 22,9.3 16.8,14 18.2,21 12,17.6 5.8,21 7.2,14 2,9.3 9,8.5" fill="#facc15" stroke="#854d0e" stroke-width="1.6"/></svg>` },
+    hz: { name: "Горячая зона", short: "Гор. зона", color: "#eab308", svg: `<svg viewBox="0 0 24 24" class="w-full h-full"><ellipse cx="12" cy="18" rx="8" ry="3.5" fill="#ef4444" stroke="#7f1d1d" stroke-width="1.6"/><path d="M12 17V4l7 3-7 3" fill="#f87171" stroke="#fecaca" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>` },
+    ko: { name: "Нокаут", short: "Нокаут", color: "#f97316", svg: `<svg viewBox="0 0 24 24" class="w-full h-full"><circle cx="12" cy="12" r="8.5" fill="#ffffff" stroke="#18181b" stroke-width="2.2"/><circle cx="12" cy="12" r="4" fill="#f97316" stroke="#18181b" stroke-width="1.6"/></svg>` }
+};
+
+const MAPS = [
+    // Gem Grab (4)
+    { id:"hard_rock", mode:"gg", ru:"Роковая шахта", en:"Hard Rock Mine", style:"Кусты / Стены", wantTags:["controller","bush","laneControl","antiTank"], topIds:[16000111,16000063,16000095,16000057,16000004,16000110,16000038,16000041] },
+    { id:"gem_fort", mode:"gg", ru:"Кристальный форт", en:"Gem Fort", style:"Кусты / Центр", wantTags:["controller","bush","support","laneControl"], topIds:[16000111,16000063,16000057,16000095,16000041,16000038,16000110,16000040] },
+    { id:"undermine", mode:"gg", ru:"Подрыв", en:"Undermine", style:"Фланги / Кусты", wantTags:["controller","bush","laneControl","assassin"], topIds:[16000057,16000095,16000063,16000111,16000004,16000038,16000031,16000112] },
+    { id:"double_swoosh", mode:"gg", ru:"Двойной зигзаг", en:"Double Swoosh", style:"Густые кусты", wantTags:["bush","antiTank","assassin","controller"], topIds:[16000095,16000057,16000063,16000038,16000107,16000005,16000059,16000051] },
+    // Brawl Ball (4)
+    { id:"triple_dribble", mode:"bb", ru:"Тройной дриблинг", en:"Triple Dribble", style:"Стены / Метатели", wantTags:["thrower","wallBreak","antiThrower","antiTank"], topIds:[16000111,16000004,16000063,16000038,16000107,16000041,16000067,16000011] },
+    { id:"sneaky_fields", mode:"bb", ru:"Зловредные поля", en:"Sneaky Fields", style:"Кусты / Ближний", wantTags:["bush","antiTank","wallBreak","assassin"], topIds:[16000063,16000038,16000095,16000005,16000059,16000051,16000010,16000035] },
+    { id:"pinball_dreams", mode:"bb", ru:"Пинбол-дримс", en:"Pinball Dreams", style:"Рикошет / Стены", wantTags:["controller","wallBreak","antiTank","thrower"], topIds:[16000004,16000111,16000041,16000063,16000038,16000110,16000069,16000030] },
+    { id:"center_stage", mode:"bb", ru:"Центр поля", en:"Center Stage", style:"Кусты / Темп", wantTags:["antiTank","bush","wallBreak","laneControl"], topIds:[16000063,16000038,16000004,16000041,16000095,16000051,16000010,16000035] },
+    // Heist (4)
+    { id:"kaboom_canyon", mode:"hs", ru:"Каньон Бум", en:"Kaboom Canyon", style:"Линии / Сейф", wantTags:["heistDps","sniper","wallBreak","mobility"], topIds:[16000107,16000078,16000073,16000001,16000003,16000039,16000113,16000027] },
+    { id:"safe_zone", mode:"hs", ru:"Безопасная зона", en:"Safe Zone", style:"Вода / Снайперы", wantTags:["heistDps","sniper","mobility"], topIds:[16000107,16000078,16000073,16000039,16000079,16000001,16000113,16000027] },
+    { id:"hot_potato", mode:"hs", ru:"Горячая картошка", en:"Hot Potato", style:"Стены / ДПС", wantTags:["heistDps","thrower","antiTank","bush"], topIds:[16000107,16000078,16000082,16000004,16000095,16000039,16000113,16000040] },
+    { id:"bridge_too_far", mode:"hs", ru:"Мост слишком далеко", en:"Bridge Too Far", style:"3 коридора / Снайперы", wantTags:["heistDps","sniper","mobility"], topIds:[16000078,16000107,16000073,16000001,16000079,16000003,16000039,16000112] },
+    // Bounty (4)
+    { id:"shooting_star", mode:"bn", ru:"Падающая звезда", en:"Shooting Star", style:"Чистые снайперы", wantTags:["sniper","antiSniper","support"], topIds:[16000112,16000031,16000065,16000079,16000015,16000042,16000061,16000003] },
+    { id:"hideout", mode:"bn", ru:"Укрытие", en:"Hideout", style:"Средняя + Снайперы", wantTags:["sniper","support","antiSniper","controller"], topIds:[16000112,16000031,16000042,16000015,16000061,16000064,16000107,16000023] },
+    { id:"layer_cake", mode:"bn", ru:"Слоёный торт", en:"Layer Cake", style:"Много стен / Фланги", wantTags:["thrower","wallBreak","assassin","controller"], topIds:[16000111,16000004,16000107,16000003,16000064,16000031,16000011,16000043] },
+    { id:"dry_season", mode:"bn", ru:"Засуха", en:"Dry Season", style:"Стены + Кусты", wantTags:["sniper","thrower","antiSniper","support"], topIds:[16000112,16000031,16000111,16000042,16000015,16000064,16000061,16000023] },
+    // Hot Zone (4)
+    { id:"open_business", mode:"hz", ru:"Открытая зона", en:"Open Business", style:"1 зона + Стены", wantTags:["controller","thrower","antiTank","heal"], topIds:[16000041,16000111,16000073,16000082,16000063,16000110,16000031,16000030] },
+    { id:"parallel_plays", mode:"hz", ru:"Параллельная игра", en:"Parallel Plays", style:"2 зоны / Стены", wantTags:["thrower","controller","mobility","antiTank"], topIds:[16000111,16000041,16000069,16000082,16000073,16000038,16000004,16000067] },
+    { id:"ring_of_fire", mode:"hz", ru:"Огненное кольцо", en:"Ring of Fire", style:"Открытый центр", wantTags:["controller","sniper","support","antiTank"], topIds:[16000041,16000073,16000040,16000031,16000110,16000061,16000101,16000091] },
+    { id:"dueling_beetles", mode:"hz", ru:"Муравьиные бега", en:"Dueling Beetles", style:"Узкий вход / 1 зона", wantTags:["controller","thrower","antiTank","heal"], topIds:[16000041,16000111,16000082,16000073,16000004,16000063,16000110,16000030] },
+    // Knockout (4)
+    { id:"belles_rock", mode:"ko", ru:"Утёс Бель", en:"Belle's Rock", style:"Стены + Снайперы", wantTags:["sniper","thrower","antiSniper","support"], topIds:[16000112,16000031,16000111,16000042,16000064,16000015,16000079,16000061] },
+    { id:"flaring_phoenix", mode:"ko", ru:"Пылающий феникс", en:"Flaring Phoenix", style:"Кусты / Снайперы", wantTags:["sniper","support","assassin","controller"], topIds:[16000112,16000031,16000042,16000072,16000061,16000107,16000064,16000023] },
+    { id:"out_in_open", mode:"ko", ru:"В чистом поле", en:"Out in the Open", style:"Открытая снайперка", wantTags:["sniper","antiSniper","support","mobility"], topIds:[16000112,16000031,16000079,16000065,16000015,16000042,16000061,16000003] },
+    { id:"new_horizons", mode:"ko", ru:"Новые горизонты", en:"New Horizons", style:"Открытые фланги", wantTags:["sniper","antiSniper","support","thrower"], topIds:[16000112,16000031,16000079,16000015,16000065,16000042,16000061,16000064] }
+];
+const MAP_IMG_CACHE = {};
+
+const MODIFIERS = [
+    { id:"classic", name:"Классика", icon:"⚔", desc:"Стандартные правила Рангового боя" },
+    { id:"timed", name:"Детонация", icon:"💣", desc:"Укрытия разрушаются — огромный бонус снайперам!" },
+    { id:"bigfriend", name:"Большой друг", icon:"🛡", desc:"ХП всех = макс. ХП союзника — нужен 1 танк + антитанки" },
+    { id:"quickfire", name:"Ускорение", icon:"⚡", desc:"Попадания возвращают патроны — имба многоснарядные" },
+    { id:"sickbeats", name:"Болезн. удар", icon:"🎵", desc:"Иммунитет к станам/замедлениям — пуш и танки сильнее" },
+    { id:"bushes", name:"Супер-кусты", icon:"🌿", desc:"Кусты разрастаются — разведка, Алли и кустовики" },
+    { id:"gadgets", name:"Гаджеты+", icon:"🔧", desc:"Ускоренный откат гаджетов — топ Громожабы, Рико, Лу" }
+];
+
+/* ============================================================================
+   3. STATE, POOL (POWER 11 / HC) & SNAKE ORDER (1-2-2-1)
+   ============================================================================ */
+let ownedPool = JSON.parse(localStorage.getItem("bp_pool_v2") || "null");
+let hcPool = JSON.parse(localStorage.getItem("bp_hc_v2") || "null");
+if (!ownedPool) ownedPool = BRAWLERS.map(b => b.id);
+if (!hcPool) hcPool = BRAWLERS.filter(b => b.stars >= 5).map(b => b.id);
+
+let state = {
+    mapId: MAPS[0].id,
+    modifier: "classic",
+    firstPick: "blue",
+    mode: "bans",
+    blueBans: [null, null, null],
+    redBans: [null, null, null],
+    bluePicks: [null, null, null],
+    redPicks: [null, null, null],
+    history: [],
+    classFilter: "ALL",
+    metaClassFilter: "ALL",
+    mapsTabFilter: "ALL",
+    mapModeFilter: "ALL",
+    search: "",
+    onlyMine: false,
+    activeTab: "draft",
+    aiMode: localStorage.getItem("bd_ai_mode") || "gemini",
+    chatHistory: [],
+    isAiLoading: false
+};
+
+function getPickOrder() {
+    const f = state.firstPick, s = f === "blue" ? "red" : "blue";
+    return [{team:f,idx:0},{team:s,idx:0},{team:s,idx:1},{team:f,idx:1},{team:f,idx:2},{team:s,idx:2}];
+}
+function getAllBannedIds() { return [...state.blueBans, ...state.redBans].filter(Boolean); }
+function getAllPickedIds() { return [...state.bluePicks, ...state.redPicks].filter(Boolean); }
+function getUsedIds() { return new Set([...getAllBannedIds(), ...getAllPickedIds()]); }
+function getNextBanSlot() {
+    for (let i = 0; i < 3; i++) {
+        if (!state.blueBans[i]) return { team:"blue", idx:i };
+        if (!state.redBans[i]) return { team:"red", idx:i };
+    }
+    return null;
+}
+function getNextPickSlot() {
+    for (const step of getPickOrder()) {
+        const arr = step.team === "blue" ? state.bluePicks : state.redPicks;
+        if (!arr[step.idx]) return step;
+    }
+    return null;
+}
+
+/* ============================================================================
+   4. PRO COUNTERPICK, SYNERGY & MODIFIER ENGINE
+   ============================================================================ */
+function getMatchupScore(cand, enemy) {
+    let score = 0, reason = "";
+    if (enemy.cls === "Tank" || enemy.tags.includes("tank")) {
+        if (cand.tags.includes("antiTank")) { score += 23; reason = `Антитанк vs ${enemy.ru}`; }
+        if (cand.cls === "Marksman" && !cand.tags.includes("antiTank")) score -= 6;
+    }
+    if (enemy.cls === "Assassin" || enemy.tags.includes("assassin")) {
+        if (cand.tags.includes("antiAssassin")) { score += 22; reason = `Контрит пуш ${enemy.ru}`; }
+        if (cand.cls === "Artillery" && !cand.tags.includes("antiAssassin")) score -= 18;
+    }
+    if (enemy.cls === "Artillery" || enemy.tags.includes("thrower")) {
+        if (cand.tags.includes("wallBreak")) { score += 20; reason = `Ломает стены ${enemy.ru}`; }
+        if (cand.tags.includes("antiThrower") || cand.cls === "Assassin") { score += 19; reason = `Давит метателя ${enemy.ru}`; }
+    }
+    if (enemy.cls === "Marksman" || enemy.tags.includes("sniper")) {
+        if (cand.tags.includes("antiSniper")) { score += 18; reason = `Закрывает стрелка ${enemy.ru}`; }
+        if (cand.cls === "Tank" && !cand.tags.includes("mobility") && !cand.tags.includes("antiSniper")) score -= 12;
+    }
+    if (enemy.tags.includes("heal") || enemy.cls === "Support") {
+        if (cand.tags.includes("antiHeal")) { score += 18; reason = `Режет хил ${enemy.ru}`; }
+    }
+
+    const hardCounters = {
+        16000111: [16000043, 16000011, 16000107, 16000001, 16000003, 16000045], // Thunder Frogs
+        16000031: [16000069, 16000043, 16000019, 16000047, 16000011, 16000095], // Mr. P
+        16000063: [16000057, 16000030, 16000047, 16000112, 16000044],           // Chester
+        16000041: [16000057, 16000047, 16000019, 16000111, 16000031],           // Lou
+        16000078: [16000059, 16000041, 16000063, 16000066, 16000038],           // Melodie
+        16000107: [16000063, 16000038, 16000041, 16000059, 16000005],           // Nori
+        16000112: [16000031, 16000023, 16000107, 16000079, 16000064],           // Rey
+        16000010: [16000063, 16000041, 16000039, 16000038, 16000059, 16000035], // El Primo
+        16000051: [16000063, 16000041, 16000038, 16000039, 16000030]            // Ash
+    };
+    if (hardCounters[enemy.id]?.includes(cand.id)) { score += 25; reason = `Жёсткий контрпик ${enemy.ru}`; }
+    if (hardCounters[cand.id]?.includes(enemy.id)) score -= 22;
+    return { score, reason };
+}
+
+function getSynergyScore(cand, ally) {
+    let score = 0, reason = "";
+    if ((cand.tags.includes("heal") || cand.cls === "Support") && ally.cls === "Tank") { score += 13; reason = `Синергия с ${ally.ru}`; }
+    if (cand.cls === "Tank" && (ally.tags.includes("heal") || ally.id === 16000082 || ally.id === 16000042)) { score += 13; reason = `Связка танк + ${ally.ru}`; }
+    if ((cand.id === 16000112 && ally.id === 16000113) || (cand.id === 16000113 && ally.id === 16000112)) { score += 18; reason = `Power Couple (Рэй+Руби)`; }
+    if (cand.cls === "Artillery" && ally.cls === "Artillery") score -= 24;
+    if (cand.cls === "Support" && ally.cls === "Support") score -= 12;
+    if (cand.cls === "Tank" && ally.cls === "Tank") score -= 10;
+    return { score, reason };
+}
+
+function getModifierBonus(b) {
+    const m = state.modifier;
+    if (m === "timed") {
+        if (b.tags.includes("sniper")) return { s: 20, r: "Имба в Детонации" };
+        if (b.cls === "Tank" || b.cls === "Artillery") return { s: -18, r: "" };
+    }
+    if (m === "bigfriend") {
+        if (b.tags.includes("antiTank")) return { s: 18, r: "Плавит ХП в Большом друге" };
+        if (b.cls === "Tank") return { s: 12, r: "Даёт макс. ХП команде" };
+    }
+    if (m === "quickfire" && b.tags.includes("quickfire")) return { s: 24, r: "Бесконечные патроны" };
+    if (m === "sickbeats") {
+        if (b.cls === "Tank" || b.cls === "Assassin") return { s: 16, r: "Не остановить в Болезн. ударе" };
+        if ([16000041, 16000035, 16000063, 16000049].includes(b.id)) return { s: -12, r: "" };
+    }
+    if (m === "bushes" && b.tags.includes("bush")) return { s: 18, r: "Король Супер-кустов" };
+    if (m === "gadgets" && [16000035, 16000041, 16000004, 16000081, 16000031, 16000111].includes(b.id)) return { s: 15, r: "Спам имба-гаджетом" };
+    return { s: 0, r: "" };
+}
+
+function scoreBrawler(b) {
+    const map = MAPS.find(m => m.id === state.mapId);
+    let score = b.stars * 10;
+    let topReason = b.stars === 6 ? "6★ Абсолютная мета" : (b.stars === 5 ? "5★ Топ-пик рангового" : "Ситуативный выбор");
+
+    const mapRank = map.topIds.indexOf(b.id);
+    if (mapRank !== -1) { score += (30 - mapRank * 2.5); topReason = `Топ-${mapRank + 1} на карте`; }
+    if (b.bestModes.includes(map.mode)) score += 9;
+    score += b.tags.filter(t => map.wantTags.includes(t)).length * 5;
+
+    const modB = getModifierBonus(b);
+    score += modB.s;
+    if (modB.s >= 16 && modB.r) topReason = modB.r;
+
+    if (state.mode === "bans") {
+        if (b.stars === 6) score += 14;
+        if (b.isNew) score += 7;
+        return { b, score: Math.round(score), reason: mapRank !== -1 ? `Маст-бан на ${map.ru}` : topReason };
+    }
+
+    const next = getNextPickSlot();
+    const activeTeam = next ? next.team : "blue";
+    if (activeTeam === "blue" && hcPool.includes(b.id)) score += 6;
+
+    const enemies = (activeTeam === "blue" ? state.redPicks : state.bluePicks).filter(Boolean).map(id => BRAWLER_MAP[id]);
+    const allies = (activeTeam === "blue" ? state.bluePicks : state.redPicks).filter(Boolean).map(id => BRAWLER_MAP[id]);
+
+    let bestReason = "", bestVal = 0;
+    for (const e of enemies) {
+        const m = getMatchupScore(b, e);
+        score += m.score;
+        if (m.score > bestVal && m.reason) { bestVal = m.score; bestReason = m.reason; }
+    }
+    for (const a of allies) {
+        const s = getSynergyScore(b, a);
+        score += s.score;
+        if (!bestReason && s.reason) bestReason = s.reason;
+    }
+
+    const totalPicked = getAllPickedIds().length;
+    if (totalPicked === 0) {
+        if (b.cls === "Tank" || b.cls === "Assassin" || b.cls === "Artillery") score -= 14;
+        else { score += 8; if (!bestReason) bestReason = "Безопасный 1-й флекс"; }
+    }
+    if (totalPicked === 5 && (bestVal >= 18 || (b.cls === "Tank" && b.stars >= 4))) {
+        score += 12;
+        if (!bestReason && b.cls === "Tank") bestReason = "Смертельный ласт-пик танк!";
+    }
+    return { b, score: Math.round(score), reason: bestReason || topReason };
+}
+
+function getTopRecommendations(limit = 6) {
+    const used = getUsedIds();
+    const next = getNextPickSlot();
+    const filterMine = state.onlyMine && state.mode === "picks" && next && next.team === "blue";
+    return BRAWLERS
+        .filter(b => !used.has(b.id) && (!filterMine || ownedPool.includes(b.id)))
+        .map(scoreBrawler)
+        .sort((a, c) => c.score - a.score)
+        .slice(0, limit);
+}
+
+function computeWinProbability() {
+    const bp = state.bluePicks.filter(Boolean).map(id => BRAWLER_MAP[id]);
+    const rp = state.redPicks.filter(Boolean).map(id => BRAWLER_MAP[id]);
+    if (!bp.length && !rp.length) return 50;
+    const map = MAPS.find(m => m.id === state.mapId);
+    const power = (team, opp) => {
+        let p = 0;
+        for (const b of team) {
+            p += b.stars * 9 + getModifierBonus(b).s * 0.7;
+            if (map.topIds.includes(b.id)) p += 15;
+            if (b.bestModes.includes(map.mode)) p += 6;
+            for (const e of opp) p += getMatchupScore(b, e).score * 0.65;
+        }
+        for (let i = 0; i < team.length; i++)
+            for (let j = i + 1; j < team.length; j++) p += getSynergyScore(team[i], team[j]).score * 0.6;
+        return p;
+    };
+    return Math.max(16, Math.min(84, Math.round(50 + (power(bp, rp) - power(rp, bp)) * 0.27)));
+}
+
+function getDraftWarnings() {
+    const bp = state.bluePicks.filter(Boolean).map(id => BRAWLER_MAP[id]);
+    const rp = state.redPicks.filter(Boolean).map(id => BRAWLER_MAP[id]);
+    const warns = [];
+    if (bp.some(b => b.stars === 1)) warns.push({ type:"bad", text:"🚨 В пике 1★ боец (0% на про-сцене)!" });
+    if (bp.length >= 2) {
+        if (rp.some(b => b.cls === "Tank") && !bp.some(b => b.tags.includes("antiTank")))
+            warns.push({ type:"warn", text:"⚠ У врага танк — нужен антитанк (Честер, Лу, Колетт, Отис)" });
+        if (rp.some(b => b.cls === "Artillery") && !bp.some(b => b.tags.includes("wallBreak") || b.tags.includes("antiThrower") || b.cls === "Assassin"))
+            warns.push({ type:"warn", text:"⚠ У врага метатель — доберите вскрытие стен или дайвера" });
+        if (state.modifier === "bigfriend" && !bp.some(b => b.cls === "Tank"))
+            warns.push({ type:"warn", text:"🛡 Большой друг: нужен 1 толстый танк для ХП команды" });
+        if (!warns.length && bp.length === 3)
+            warns.push({ type:"good", text:"✓ Сбалансированный пик под карту и мету Дек 2026" });
+    }
+    return warns;
+}
+
+/* ============================================================================
+   5. VISUAL HELPERS (AVATARS, MINI-MAPS, ASHBS ROSETTES)
+   ============================================================================ */
+function avatarHTML(b) {
+    const grad = CLASS_GRADIENTS[b.cls] || "linear-gradient(135deg,#475569,#1e293b)";
+    const init = b.ru.slice(0, 2).toUpperCase();
+    return `<img src="${b.img}" alt="${b.ru}" loading="lazy" class="w-full h-full object-cover block"
+        onerror="if(!this.dataset.f){this.dataset.f='1';this.src='${b.imgAlt}';}else{this.outerHTML='<div class=\\'w-full h-full grid place-items-center font-black text-base text-white\\' style=\\'background:${grad}\\'>${init}</div>';}" />`;
+}
+
+function mapPreviewHTML(m) {
+    const cached = MAP_IMG_CACHE[m.en.toLowerCase()];
+    if (cached) return `<img src="${cached}" alt="${m.ru}" loading="lazy" class="w-full h-full object-cover block" />`;
+    const mm = MODE_META[m.mode];
+    const floor = m.mode === "bb" ? "#265c36" : m.mode === "hs" ? "#342645" : m.mode === "bn" ? "#193647" : m.mode === "hz" ? "#232c4f" : m.mode === "ko" ? "#282245" : "#221e3d";
+    return `<svg viewBox="0 0 100 120" preserveAspectRatio="none" class="w-full h-full block">
+        <rect width="100" height="120" fill="${floor}"/>
+        <rect x="14" y="28" width="22" height="8" rx="2" fill="#38bdf8" opacity="0.8"/>
+        <rect x="64" y="28" width="22" height="8" rx="2" fill="#38bdf8" opacity="0.8"/>
+        <rect x="14" y="84" width="22" height="8" rx="2" fill="#38bdf8" opacity="0.8"/>
+        <rect x="64" y="84" width="22" height="8" rx="2" fill="#38bdf8" opacity="0.8"/>
+        <rect x="8" y="48" width="14" height="24" rx="3" fill="#22c55e" opacity="0.75"/>
+        <rect x="78" y="48" width="14" height="24" rx="3" fill="#22c55e" opacity="0.75"/>
+        <circle cx="50" cy="60" r="8" fill="${mm.color}" opacity="0.85" stroke="#fff" stroke-width="1.5"/>
+    </svg>`;
+}
+
+function ashRosetteSVG(count) {
+    const pos = [{x:36,y:13},{x:56,y:28},{x:49,y:51},{x:23,y:51},{x:16,y:28},{x:36,y:34}];
+    const active = {6:[0,1,2,3,4,5],5:[0,1,2,3,4],4:[0,1,2,3],3:[0,1,4],2:[0,1],1:[0]}[count] || [0];
+    const star = (cx, cy, ro, ri) => {
+        let p = [];
+        for (let i = 0; i < 10; i++) {
+            const r = i % 2 === 0 ? ro : ri, a = (Math.PI / 5) * i - Math.PI / 2;
+            p.push(`${(cx + Math.cos(a) * r).toFixed(1)},${(cy + Math.sin(a) * r).toFixed(1)}`);
+        }
+        return p.join(" ");
+    };
+    return `<svg viewBox="0 0 72 66" class="w-11 h-11 shrink-0 drop-shadow-[0_2px_8px_rgba(255,184,0,0.35)]">
+        ${pos.map((pt, i) => {
+            const on = active.includes(i);
+            return `<polygon points="${star(pt.x, pt.y, i===5?10:9.5, 4.4)}" fill="${on?'#ffb800':'#232018'}" stroke="${on?'#451a03':'#3f3622'}" stroke-width="1.6"/>`;
+        }).join("")}
+    </svg>`;
+}
+
+/* ============================================================================
+   6. RENDERING ENGINE
+   ============================================================================ */
+function renderArena() {
+    const nextBan = getNextBanSlot(), nextPick = getNextPickSlot(), order = getPickOrder();
+
+    const renderPicks = (arr, team) => arr.map((id, idx) => {
+        const isTurn = state.mode === "picks" && nextPick && nextPick.team === team && nextPick.idx === idx;
+        const b = id ? BRAWLER_MAP[id] : null;
+        const num = order.findIndex(s => s.team === team && s.idx === idx) + 1;
+        return `<div onclick="removeSlot('${team}Picks',${idx})"
+            class="relative aspect-square rounded-lg overflow-hidden cursor-pointer flex items-center justify-center transition
+                   ${b ? "bg-obsidian border-2 border-white/80 pop-in" : "bg-black/45 border-2 border-dashed border-white/25"}
+                   ${isTurn ? "active-turn-slot" : ""}">
+            ${b ? `${avatarHTML(b)}<div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 to-transparent text-[8.5px] font-black text-center text-white px-0.5 pt-2 pb-0.5 truncate">${b.ru}</div>`
+                : `<span class="text-[11px] font-black text-white/55">#${num}</span>`}
+        </div>`;
+    }).join("");
+
+    document.getElementById("bluePickSlots").innerHTML = renderPicks(state.bluePicks, "blue");
+    document.getElementById("redPickSlots").innerHTML = renderPicks(state.redPicks, "red");
+
+    const renderBans = (arr, team) => arr.map((id, idx) => {
+        const isTurn = state.mode === "bans" && nextBan && nextBan.team === team && nextBan.idx === idx;
+        const b = id ? BRAWLER_MAP[id] : null;
+        return `<div onclick="removeSlot('${team}Bans',${idx})"
+            class="relative w-6 h-6 rounded-md overflow-hidden cursor-pointer grid place-items-center text-[10px] font-black
+                   ${b ? "border border-rose-400 ban-slash" : "bg-black/45 border border-dashed border-white/25 text-white/40"}
+                   ${isTurn ? "active-turn-slot" : ""}">
+            ${b ? `<div class="w-full h-full grayscale-[50%] brightness-75">${avatarHTML(b)}</div>` : "×"}
+        </div>`;
+    }).join("");
+    document.getElementById("blueBanSlots").innerHTML = renderBans(state.blueBans, "blue");
+    document.getElementById("redBanSlots").innerHTML = renderBans(state.redBans, "red");
+
+    document.getElementById("blueFirstBadge").classList.toggle("hidden", state.firstPick !== "blue");
+    document.getElementById("redFirstBadge").classList.toggle("hidden", state.firstPick !== "red");
+
+    const fpBtn = document.getElementById("firstPickBtn");
+    fpBtn.textContent = state.firstPick === "blue" ? "1-Й: СИНИЕ ⇄" : "1-Й: КРАСНЫЕ ⇄";
+    fpBtn.className = state.firstPick === "blue"
+        ? "col-span-4 py-2.5 px-2 rounded-xl font-black text-[11px] sm:text-xs text-white bg-gradient-to-r from-[#1f78ff] to-[#1148b0] border border-sky-400/45 shadow-[0_4px_16px_rgba(36,132,255,0.3)] transition active:scale-95 truncate"
+        : "col-span-4 py-2.5 px-2 rounded-xl font-black text-[11px] sm:text-xs text-white bg-gradient-to-r from-[#e8324b] to-[#9f1239] border border-rose-400/45 shadow-[0_4px_16px_rgba(232,50,75,0.3)] transition active:scale-95 truncate";
+
+    const banCnt = getAllBannedIds().length, pickCnt = getAllPickedIds().length;
+    document.getElementById("bansCount").textContent = `${banCnt}/6`;
+    document.getElementById("picksCount").textContent = `${pickCnt}/6`;
+
+    document.getElementById("btnModePicks").className = state.mode === "picks"
+        ? "trap-left py-2.5 font-black text-xs sm:text-sm uppercase tracking-wider border transition bg-gradient-to-r from-[#ffb800] to-[#f59e0b] border-yellow-200 text-obsidian shadow-[0_6px_22px_rgba(255,184,0,0.3)]"
+        : "trap-left py-2.5 font-black text-xs sm:text-sm uppercase tracking-wider border transition bg-card border-white/10 text-slate-400 hover:text-white";
+    document.getElementById("btnModeBans").className = state.mode === "bans"
+        ? "trap-right py-2.5 font-black text-xs sm:text-sm uppercase tracking-wider border transition bg-gradient-to-r from-[#e8324b] to-[#b91c1c] border-rose-300/60 text-white shadow-[0_6px_22px_rgba(232,50,75,0.3)]"
+        : "trap-right py-2.5 font-black text-xs sm:text-sm uppercase tracking-wider border transition bg-card border-white/10 text-slate-400 hover:text-white";
+    document.getElementById("skipBansBtn").classList.toggle("hidden", state.mode !== "bans");
+
+    const chip = document.getElementById("phaseChip");
+    if (state.mode === "bans") {
+        chip.className = "px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-black bg-amber-500/20 text-gold border border-gold/50 whitespace-nowrap";
+        chip.textContent = `БАНЫ ${banCnt}/6`;
+    } else if (nextPick) {
+        const isBlue = nextPick.team === "blue";
+        chip.className = isBlue
+            ? "px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-black bg-blue-500/25 text-sky-300 border border-sky-400/50 whitespace-nowrap"
+            : "px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-black bg-rose-500/25 text-rose-300 border border-rose-400/50 whitespace-nowrap";
+        chip.textContent = isBlue ? "ХОД СИНИХ" : "ХОД КРАСНЫХ";
+    // Header & Pool badges
+    document.getElementById("poolActiveDot").classList.toggle("hidden", !state.onlyMine);
+    document.getElementById("modActiveDot").classList.toggle("hidden", state.modifier === "classic");
+    document.getElementById("headerModDot")?.classList.toggle("hidden", state.modifier === "classic");
+    const poolCntEl = document.getElementById("poolCountBadge");
+    if (poolCntEl) poolCntEl.textContent = ownedPool.length;
+    const onlyMineQuick = document.getElementById("onlyMineQuickBtn");
+    if (onlyMineQuick) {
+        onlyMineQuick.className = state.onlyMine
+            ? "h-9 px-2.5 rounded-xl bg-emerald-500/20 border border-emerald-400/70 text-[11px] font-black text-emerald-300 transition active:scale-95 shrink-0"
+            : "h-9 px-2.5 rounded-xl bg-card border border-white/12 text-[11px] font-extrabold text-slate-300 hover:text-white transition active:scale-95 shrink-0";
+        onlyMineQuick.textContent = state.onlyMine ? "✓ Мои (11)" : "Только мои (11)";
+    }
+
+    // Hero Map Card
+    const map = MAPS.find(m => m.id === state.mapId), mm = MODE_META[map.mode];
+    const mod = MODIFIERS.find(m => m.id === state.modifier);
+    document.getElementById("heroMapThumb").innerHTML = mapPreviewHTML(map);
+    document.getElementById("heroMapIcon").innerHTML = mm.svg;
+    document.getElementById("heroMapName").textContent = map.ru;
+    document.getElementById("heroMapSub").textContent = `${mm.name} • ${map.style}`;
+    document.getElementById("heroModBadge").textContent = `${mod.icon} ${mod.name}`;
+
+    // Telegram MainButton
+    if (isInTelegram) {
+        document.getElementById("tgHeaderBtn").classList.remove("hidden");
+        document.getElementById("tgHeaderBtn").classList.add("inline-flex");
+        if (pickCnt > 0) {
+            tg.MainButton.setText(`📤 Отправить драфт в чат (${pct}%)`);
+            tg.MainButton.show();
+        } else {
+            tg.MainButton.hide();
+        }
+    }
+}
+
+function renderAdvisor() {
+    const recs = getTopRecommendations(6);
+    const nextPick = getNextPickSlot();
+    const titleEl = document.getElementById("advisorTitle");
+    if (state.mode === "bans") titleEl.textContent = "🚫 Топ-баны на карту";
+    else if (nextPick) titleEl.textContent = nextPick.team === "blue" ? "⚡ Лучшие контрпики для ВАС" : "👁 Опасные пики врага";
+    else titleEl.textContent = "✅ Драфт готов — откройте ИИ-Агента";
+
+    document.getElementById("recStrip").innerHTML = recs.map((r, i) => `
+        <div onclick="selectBrawler(${r.b.id})"
+             class="flex items-center gap-2 p-2 rounded-xl cursor-pointer transition hover:-translate-y-0.5 border
+                    ${i === 0 ? "bg-amber-500/12 border-gold/55" : "bg-white/[0.03] border-white/[0.08] hover:border-gold/45"}">
+            <div class="relative w-10 h-10 rounded-lg overflow-hidden border border-white/20 shrink-0 bg-obsidian">
+                ${avatarHTML(r.b)}
+            </div>
+            <div class="min-w-0 flex-1">
+                <div class="text-xs font-black text-white truncate">${r.b.ru}</div>
+                <div class="text-[10px] font-extrabold text-gold">★${r.b.stars} • ${r.score}</div>
+                <div class="text-[9.5px] text-slate-300 truncate" title="${r.reason}">${r.reason}</div>
+            </div>
+        </div>`).join("");
+
+    document.getElementById("warningsBar").innerHTML = getDraftWarnings().map(w => {
+        const cls = w.type === "good" ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/35"
+            : w.type === "bad" ? "bg-rose-500/15 text-rose-300 border-rose-500/40"
+            : "bg-amber-500/15 text-amber-300 border-amber-500/35";
+        return `<span class="text-[10.5px] font-bold px-2.5 py-1 rounded-lg border ${cls}">${w.text}</span>`;
+    }).join("");
+}
+
+function renderGrid() {
+    const used = getUsedIds();
+    const topIds = new Set(getTopRecommendations(6).map(r => r.b.id));
+    const q = state.search.trim().toLowerCase();
+    const sortMode = document.getElementById("sortSelect").value;
+    const scores = {};
+    if (sortMode === "smart") for (const b of BRAWLERS) scores[b.id] = scoreBrawler(b).score;
+
+    let list = BRAWLERS.filter(b => {
+        if (state.classFilter === "TOP") return topIds.has(b.id);
+        if (state.classFilter !== "ALL" && b.cls !== state.classFilter) return false;
+        if (!q) return true;
+        return b.ru.toLowerCase().includes(q) || b.en.toLowerCase().includes(q) || CLASS_RU[b.cls].toLowerCase().includes(q);
+    });
+
+    if (sortMode === "smart") list.sort((a,b) => (used.has(a.id)-used.has(b.id)) || (scores[b.id]-scores[a.id]));
+    else if (sortMode === "meta") list.sort((a,b) => (b.stars-a.stars) || a.ru.localeCompare(b.ru,"ru"));
+    else if (sortMode === "new") list.sort((a,b) => b.id - a.id);
+    else list.sort((a,b) => a.en.localeCompare(b.en));
+
+    const bannedSet = new Set(getAllBannedIds());
+    const blueSet = new Set(state.bluePicks.filter(Boolean));
+    const redSet = new Set(state.redPicks.filter(Boolean));
+
+    document.getElementById("brawlerGrid").innerHTML = list.map(b => {
+        const isBanned = bannedSet.has(b.id), isBlue = blueSet.has(b.id), isRed = redSet.has(b.id);
+        const isTop = !isBanned && !isBlue && !isRed && topIds.has(b.id);
+        const hasHC = hcPool.includes(b.id);
+        const notOwned = state.onlyMine && !ownedPool.includes(b.id) && !used.has(b.id);
+
+        let borderCls = "border-white/10 hover:border-white/30";
+        let stateOverlay = "";
+        if (isBanned) { borderCls = "border-rose-500 opacity-30 grayscale"; stateOverlay = `<div class="absolute inset-x-1 bottom-1 text-[8px] font-black text-center py-0.5 rounded bg-crimson text-white">БАН</div>`; }
+        else if (isBlue) { borderCls = "border-cobalt opacity-40"; stateOverlay = `<div class="absolute inset-x-1 bottom-1 text-[8px] font-black text-center py-0.5 rounded bg-cobalt text-white">СИНИЕ</div>`; }
+        else if (isRed) { borderCls = "border-crimson opacity-40"; stateOverlay = `<div class="absolute inset-x-1 bottom-1 text-[8px] font-black text-center py-0.5 rounded bg-crimson text-white">КРАСНЫЕ</div>`; }
+        else if (isTop) { borderCls = "border-gold/80 shadow-[0_0_14px_rgba(255,184,0,0.22)]"; }
+
+        const tr = b.trend === "up" ? `<span class="text-emerald-400">▲</span>` : b.trend === "down" ? `<span class="text-rose-400">▼</span>` : "";
+        const starCls = b.stars === 6 ? "text-yellow-300 border border-yellow-300/50 shadow-[0_0_8px_rgba(255,184,0,0.4)]" : b.stars <= 1 ? "text-rose-400" : "text-amber-300";
+
+        return `
+            <div onpointerdown="startLongPress(event,${b.id},this)"
+                 onpointerup="cancelLongPress(this)"
+                 onpointerleave="cancelLongPress(this)"
+                 oncontextmenu="event.preventDefault();quickBan(${b.id});"
+                 onclick="handleCardClick(${b.id})"
+                 class="bg-card border-[1.5px] ${borderCls} ${notOwned ? "opacity-40" : ""} rounded-xl overflow-hidden cursor-pointer relative transition active:scale-95">
+                <div class="relative aspect-square w-full bg-obsidian overflow-hidden">
+                    ${avatarHTML(b)}
+                    <div class="absolute top-1 left-1 px-1 py-0.5 rounded bg-black/80 text-[9px] font-black flex items-center gap-0.5 ${starCls}">
+                        ★${b.stars}${tr}
+                    </div>
+                    <button onclick="event.stopPropagation();openDossier(${b.id})"
+                            class="absolute top-1 right-1 w-5 h-5 rounded-md bg-black/70 hover:bg-gold hover:text-obsidian text-slate-300 text-[10px] font-black grid place-items-center z-10">i</button>
+                    ${hasHC && !used.has(b.id) ? `<span class="hc-shimmer absolute bottom-1 right-1.5 text-sm font-black leading-none pointer-events-none" title="Гиперзаряд в вашем пуле">✦</span>` : ""}
+                    ${b.isNew && !used.has(b.id) ? `<span class="absolute bottom-1 left-1 px-1 rounded bg-gradient-to-r from-pink-500 to-purple-600 text-[7.5px] font-black text-white">NEW</span>` : ""}
+                    ${stateOverlay}
+                </div>
+                <div class="py-1.5 px-1 text-[10.5px] font-extrabold text-center text-white bg-[#0a0e18] truncate">${b.ru}</div>
+            </div>`;
+    }).join("");
+}
+
+function renderAIContext() {
+    const map = MAPS.find(m => m.id === state.mapId), mod = MODIFIERS.find(m => m.id === state.modifier);
+    const fmt = a => a.filter(Boolean).map(id => BRAWLER_MAP[id].ru).join(", ") || "—";
+    document.getElementById("aiContextSummary").innerHTML = `
+        <div class="flex flex-wrap gap-x-3 gap-y-1">
+            <span>🗺 <b>${map.ru}</b> (${MODE_META[map.mode].short})</span>
+            <span>🎲 <b>${mod.icon} ${mod.name}</b></span>
+            <span>📊 Шансы Синих: <b class="text-gold">${computeWinProbability()}%</b></span>
+        </div>
+        <div class="mt-1 text-slate-400">
+            🚫 Баны: ${fmt([...state.blueBans, ...state.redBans])} • 🔵 Синие: <span class="text-sky-300">${fmt(state.bluePicks)}</span> • 🔴 Красные: <span class="text-rose-300">${fmt(state.redPicks)}</span>
+        </div>`;
+}
+
+function renderTierList() {
+    const filters = [["ALL","Все (111)"], ...Object.entries(CLASS_RU)];
+    document.getElementById("metaClassFilters").innerHTML = filters.map(([k,v]) =>
+        `<button onclick="state.metaClassFilter='${k}';renderTierList();"
+                 class="px-3 py-1 rounded-full text-[11px] font-extrabold whitespace-nowrap border transition
+                        ${state.metaClassFilter===k ? "bg-gold text-obsidian border-gold" : "bg-obsidian text-slate-400 border-white/10 hover:text-white"}">${v}</button>`
+    ).join("");
+
+    let html = "";
+    for (let s = 6; s >= 1; s--) {
+        const group = BRAWLERS
+            .filter(b => b.stars === s && (state.metaClassFilter === "ALL" || b.cls === state.metaClassFilter))
+            .sort((a,b) => (b.isNew - a.isNew) || ((b.trend==="up"?1:0) - (a.trend==="up"?1:0)) || a.ru.localeCompare(b.ru,"ru"));
+        html += `<div class="bg-card/90 glass border ${s===6?'border-gold/45':'border-white/10'} rounded-2xl p-2.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+            <div class="flex sm:flex-col items-center justify-between sm:justify-center gap-1.5 sm:w-16 shrink-0 sm:border-r border-white/10 sm:pr-2 pb-1.5 sm:pb-0 border-b sm:border-b-0">
+                <div class="flex items-center sm:flex-col gap-1.5">
+                    ${ashRosetteSVG(s)}
+                    <span class="text-xs font-black ${s===6?'text-gold':s===1?'text-rose-400':'text-slate-200'}">${s}★</span>
+                </div>
+                <span class="text-[10px] font-bold text-slate-400">${group.length} шт.</span>
+            </div>
+            <div class="flex-1 flex flex-wrap gap-1.5">
+                ${group.map(b => `
+                    <button onclick="openDossier(${b.id})" class="w-[52px] text-center group">
+                        <div class="relative w-[52px] h-[52px] rounded-xl overflow-hidden border border-white/15 group-hover:border-gold bg-obsidian">
+                            ${avatarHTML(b)}
+                            ${b.trend === "up" ? `<span class="absolute top-0.5 right-0.5 px-1 rounded bg-black/80 text-emerald-400 text-[8.5px] font-black">▲</span>` : b.trend === "down" ? `<span class="absolute top-0.5 right-0.5 px-1 rounded bg-black/80 text-rose-400 text-[8.5px] font-black">▼</span>` : ""}
+                            ${b.isNew ? `<span class="absolute bottom-0.5 inset-x-1 rounded bg-pink-600 text-[7px] font-black text-white">NEW</span>` : ""}
+                        </div>
+                        <div class="text-[9.5px] font-bold text-slate-300 group-hover:text-gold truncate mt-1">${b.ru}</div>
+                    </button>`).join("")}
+            </div>
+        </div>`;
+    }
+    document.getElementById("tierListContainer").innerHTML = html;
+}
+
+function renderMapsTab() {
+    const filters = [["ALL","Все 24"], ...Object.entries(MODE_META).map(([k,v]) => [k, v.short])];
+    document.getElementById("mapsTabFilters").innerHTML = filters.map(([k,v]) =>
+        `<button onclick="state.mapsTabFilter='${k}';renderMapsTab();"
+                 class="px-3 py-1 rounded-full text-[11px] font-extrabold whitespace-nowrap border transition
+                        ${state.mapsTabFilter===k ? "bg-gold text-obsidian border-gold" : "bg-obsidian text-slate-400 border-white/10 hover:text-white"}">${v}</button>`
+    ).join("");
+
+    const list = state.mapsTabFilter === "ALL" ? MAPS : MAPS.filter(m => m.mode === state.mapsTabFilter);
+    document.getElementById("mapsOverviewGrid").innerHTML = list.map(m => {
+        const mm = MODE_META[m.mode];
+        const tops = m.topIds.slice(0, 5).map(id => BRAWLER_MAP[id]).filter(Boolean);
+        return `<div onclick="selectMapAndDraft('${m.id}')"
+                     class="bg-card/90 glass border ${m.id===state.mapId?'border-gold':'border-white/10 hover:border-gold/50'} rounded-2xl p-2.5 flex gap-3 cursor-pointer transition">
+            <div class="w-16 h-20 rounded-xl overflow-hidden border border-white/15 shrink-0 bg-obsidian">${mapPreviewHTML(m)}</div>
+            <div class="min-w-0 flex-1 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-4 h-4 shrink-0 inline-block">${mm.svg}</span>
+                        <span class="text-xs sm:text-sm font-black text-white truncate">${m.ru}</span>
+                    </div>
+                    <div class="text-[10.5px] text-slate-400 truncate">${m.en} • ${m.style}</div>
+                </div>
+                <div class="flex items-center gap-1 mt-1.5">
+                    ${tops.map(b => `<div class="w-7 h-7 rounded-lg overflow-hidden border border-white/20 bg-obsidian" title="${b.ru}">${avatarHTML(b)}</div>`).join("")}
+                </div>
+            </div>
+        </div>`;
+    }).join("");
+}
+
+function renderAll() {
+    renderArena();
+    renderAdvisor();
+    renderGrid();
+    if (state.activeTab === "ai") renderAIContext();
+    if (state.activeTab === "meta") renderTierList();
+    if (state.activeTab === "maps") renderMapsTab();
+}
+
+/* ============================================================================
+   8. UPGRADED AI COACH (10s ABORT TIMEOUT + SMART RU/EN LOCAL PRO-PARSER)
+   ============================================================================ */
+function getStoredGeminiKey() {
+    return (localStorage.getItem("bd_gemini_key") || localStorage.getItem("bp_gemini_key") || "").trim();
+}
+
+function setAiMode(mode) {
+    state.aiMode = mode;
+    localStorage.setItem("bd_ai_mode", mode);
+    renderAiModeToggle();
+    haptic("light");
+    showToast(mode === "local" ? "⚡ Режим: Мгновенный локальный (0мс)" : "✨ Режим: Gemini + Авто-фолбэк");
+}
+
+function renderAiModeToggle() {
+    const gBtn = document.getElementById("btnAiModeGemini");
+    const lBtn = document.getElementById("btnAiModeLocal");
+    const badge = document.getElementById("aiModeBadge");
+    if (!gBtn || !lBtn) return;
+    if (state.aiMode === "gemini") {
+        gBtn.className = "py-1.5 px-2 rounded-lg text-[11px] font-black transition bg-purple-600/30 text-purple-100 border border-purple-400/50";
+        lBtn.className = "py-1.5 px-2 rounded-lg text-[11px] font-bold transition text-slate-400 hover:text-white border border-transparent";
+        badge.textContent = "GEMINI + AUTO";
+        badge.className = "px-2 py-0.5 rounded-md bg-purple-500/20 text-purple-200 border border-purple-400/40 text-[10px] font-black";
+    } else {
+        lBtn.className = "py-1.5 px-2 rounded-lg text-[11px] font-black transition bg-amber-500/25 text-amber-200 border border-gold/55";
+        gBtn.className = "py-1.5 px-2 rounded-lg text-[11px] font-bold transition text-slate-400 hover:text-white border border-transparent";
+        badge.textContent = "LOCAL PRO • 0MS";
+        badge.className = "px-2 py-0.5 rounded-md bg-amber-500/20 text-gold border border-gold/45 text-[10px] font-black";
+    }
+}
+
+function renderChatLog() {
+    const box = document.getElementById("aiChatLog");
+    if (!box) return;
+    if (!state.chatHistory.length) {
+        box.innerHTML = `
+            <div class="p-3 rounded-xl bg-card/80 border border-white/10 text-xs text-slate-200 ai-md">
+                <h4>👋 Привет! Я ИИ-тренер BrawlProdigy</h4>
+                <p>Я вижу твою карту, модификатор, баны и пики в реальном времени. Нажми быструю кнопку выше или спроси в чате, например:</p>
+                <ul>
+                    <li><code>Кем контрить Громожаб и Рико?</code></li>
+                    <li><code>Какой гаджет и билд на Честера?</code></li>
+                    <li><code>Что взять на 6-й пик?</code></li>
+                </ul>
+            </div>`;
+        return;
+    }
+
+    box.innerHTML = state.chatHistory.map(msg => {
+        if (msg.role === "user") {
+            return `<div class="flex justify-end">
+                <div class="max-w-[85%] px-3 py-2 rounded-2xl rounded-br-md bg-gradient-to-r from-[#1f78ff] to-[#1452c2] text-xs sm:text-[13px] font-semibold text-white shadow">
+                    ${escapeHtml(msg.text)}
+                </div>
+            </div>`;
+        }
+        if (msg.loading) {
+            return `<div class="flex justify-start">
+                <div class="max-w-[92%] px-3.5 py-2.5 rounded-2xl rounded-bl-md bg-card2/90 border border-purple-400/35 text-xs text-purple-200 flex items-center gap-2.5">
+                    <span class="w-3.5 h-3.5 border-2 border-purple-400 border-t-transparent rounded-full animate-spin shrink-0"></span>
+                    <span>Gemini анализирует драфт... <span class="text-slate-400">(таймаут 10с)</span></span>
+                </div>
+            </div>`;
+        }
+        return `<div class="flex justify-start">
+            <div class="max-w-[96%] w-full px-3.5 py-2.5 rounded-2xl rounded-bl-md bg-card/95 border ${msg.source === "gemini" ? "border-purple-400/35" : "border-white/12"} text-xs sm:text-[13px] text-slate-200 ai-md shadow">
+                ${msg.html}
+                ${msg.note ? `<div class="mt-2 pt-1.5 border-t border-white/[0.07] text-[10px] font-bold text-slate-400">${escapeHtml(msg.note)}</div>` : ""}
+            </div>
+        </div>`;
+    }).join("");
+    box.scrollTop = box.scrollHeight;
+}
+
+function clearAiChat() {
+    state.chatHistory = [];
+    renderChatLog();
+    showToast("🗑 Чат очищен");
+}
+
+function escapeHtml(str) {
+    return String(str).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+function formatAiMarkdown(text) {
+    let s = escapeHtml(text);
+    s = s.replace(/^###\s+(.*)$/gm,"<h4>$1</h4>").replace(/^##\s+(.*)$/gm,"<h4>$1</h4>");
+    s = s.replace(/\*\*(.*?)\*\*/g,"<strong>$1</strong>").replace(/`(.*?)`/g,"<code>$1</code>");
+    const lines = s.split("\n");
+    let out = "", inUl = false;
+    for (const l of lines) {
+        const t = l.trim();
+        if (t.startsWith("- ") || t.startsWith("* ") || t.startsWith("• ")) {
+            if (!inUl) { out += "<ul>"; inUl = true; }
+            out += `<li>${t.slice(2)}</li>`;
+        } else {
+            if (inUl) { out += "</ul>"; inUl = false; }
+            if (t.startsWith("<h4>")) out += t;
+            else if (t) out += `<p>${t}</p>`;
+        }
+    }
+    if (inUl) out += "</ul>";
+    return out;
+}
+
+/* Cyrillic-aware brawler mention detector for all 111 brawlers */
+const BRAWLER_ALIASES = {
+    16000111: ["громожаб", "жаб", "лягуш", "грозов", "frogs", "thunder frog"],
+    16000031: ["мистер п", "мистера п", "мистеру п", "мр п", "mr p", "mr.p"],
+    16000027: ["8 бит", "8-бит", "восемь бит", "8bit"],
+    16000066: ["рт", "р-т", "r-t"],
+    16000010: ["примо", "эль примо", "primo"],
+    16000077: ["ларри", "лори", "л&л", "larry", "lawrie"],
+    16000038: ["вольт", "сёрж", "серж", "surge"],
+    16000112: ["рэй", "рей", "рэя", "рея", "rey"],
+    16000113: ["руби", "ruby"],
+    16000105: ["нова", "старр нова", "starr nova"],
+    16000093: ["джэ", "джэ-ён", "jae"],
+    16000087: ["джуджу", "жужу", "juju"]
+};
+
+function hasWordMatch(normText, token) {
+    const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const rx = new RegExp(`(^|[^a-zа-яё0-9])${escaped}([^a-zа-яё0-9]|$)`, "i");
+    return rx.test(normText);
+}
+
+function detectBrawlersInText(text) {
+    const norm = text.toLowerCase().replace(/ё/g, "е");
+    const found = [];
+    const seen = new Set();
+
+    for (const b of BRAWLERS) {
+        const ru = b.ru.toLowerCase().replace(/ё/g, "е");
+        const en = b.en.toLowerCase();
+        let matched = false;
+
+        // 1. Check custom aliases
+        const aliases = BRAWLER_ALIASES[b.id];
+        if (aliases) {
+            for (const al of aliases) {
+                if (al.length <= 3 ? hasWordMatch(norm, al) : norm.includes(al)) {
+                    matched = true; break;
+                }
+            }
+        }
+
+        // 2. Check English name
+        if (!matched) {
+            matched = en.length <= 3 ? hasWordMatch(norm, en) : norm.includes(en);
+        }
+
+        // 3. Check Russian name with grammatical stems (Честер -> Честера, Рико -> Рико, Эмбер -> Эмбер)
+        if (!matched) {
+            if (ru.length <= 3) {
+                // Short names like Лу, Бо, Мо, Эш, Биа: match strict word or exact common case forms
+                const forms = [ru];
+                if (ru === "эш") forms.push("эша", "эшу", "эшем");
+                if (ru === "беа") forms.push("беи", "бею");
+                matched = forms.some(f => hasWordMatch(norm, f));
+            } else {
+                const stem = /[аяыиьй]$/.test(ru) && ru.length >= 4 ? ru.slice(0, -1) : ru;
+                const rx = new RegExp(`(^|[^a-zа-яё0-9])${stem.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[а-яё]{0,3}([^a-zа-яё0-9]|$)`, "i");
+                matched = rx.test(norm);
+            }
+        }
+
+        if (matched && !seen.has(b.id)) {
+            seen.add(b.id);
+            found.push(b);
+        }
+    }
+    return found.slice(0, 4);
+}
+
+/* Comprehensive Local Pro-Coach Engine (0ms fallback & instant mode) */
+function buildSmartLocalReply(userText, intentOverride = null) {
+    const map = MAPS.find(m => m.id === state.mapId);
+    const mm = MODE_META[map.mode];
+    const mod = MODIFIERS.find(m => m.id === state.modifier);
+    const bp = state.bluePicks.filter(Boolean).map(id => BRAWLER_MAP[id]);
+    const rp = state.redPicks.filter(Boolean).map(id => BRAWLER_MAP[id]);
+    const q = (userText || "").toLowerCase().replace(/ё/g, "е");
+
+    const mentioned = intentOverride ? [] : detectBrawlersInText(userText || "");
+    const wantsCounter = intentOverride === "pick" || /(контр|против|закры|победит|убит|чем.*против|что.*против|кем.*против|counter|vs\b)/i.test(q);
+    const wantsBuild = intentOverride === "builds" || /(билд|гаджет|пассив|звездн|снаряж|сборк|лайн|лини|как игра|build|gadget|gear)/i.test(q);
+    const wantsBan = intentOverride === "bans" || /(бан|забан|кого бан|ban)/i.test(q);
+    const wantsWin = intentOverride === "wincon" || /(шанс|выигра|побед|план|процент|кто сильн|win)/i.test(q);
+    const wantsMeta = /(мет|тир|6 звезд|лучш|имб|топ перс|meta|tier)/i.test(q);
+    const wantsMod = /(модиф|детонац|большой друг|ускорен|болезн|супер.?куст|гаджет\+|modifier)/i.test(q);
+
+    // CASE A: Specific brawler(s) mentioned in free-form chat
+    if (mentioned.length > 0) {
+        if (wantsCounter) {
+            const used = getUsedIds();
+            const candidates = BRAWLERS
+                .filter(c => !mentioned.some(m => m.id === c.id) && !used.has(c.id))
+                .map(c => {
+                    let s = c.stars * 8 + getModifierBonus(c).s * 0.5;
+                    if (map.topIds.includes(c.id)) s += 16;
+                    const reasons = [];
+                    for (const target of mentioned) {
+                        const m = getMatchupScore(c, target);
+                        s += m.score * 1.4;
+                        if (m.reason) reasons.push(m.reason);
+                    }
+                    return { b: c, score: Math.round(s), reason: reasons.join(" + ") || `Сильный пик на «${map.ru}»` };
+                })
+                .sort((a, b) => b.score - a.score)
+                .slice(0, 5);
+
+            const names = mentioned.map(b => `${b.ru} (★${b.stars})`).join(" + ");
+            return `<h4>🛡 Лучшие контрпики против ${names}</h4>
+                <p>Под карту <strong>${map.ru}</strong> (${mm.name}, ${mod.icon} ${mod.name}):</p>
+                <ul>${candidates.map((r, i) => `<li><strong>#${i+1} ${r.b.ru} (${r.b.en})</strong> [★${r.b.stars}] — ${r.reason}. <span class="text-slate-400">Билд: ${r.b.build}</span></li>`).join("")}</ul>
+                <p><strong>Совет:</strong> не берите против ${mentioned[0].ru} уязвимых бойцов с низким тиром — ломайте их ключевую механику через правильный матчап и дистанцию.</p>`;
+        }
+
+        // Brawler build / how-to-play / full dossier response
+        const target = mentioned[0];
+        const counters = BRAWLERS.filter(x => x.id !== target.id).map(x => ({ x, s: getMatchupScore(x, target).score })).filter(o => o.s >= 16).sort((a,b) => b.s - a.s).slice(0, 5);
+        const beats = BRAWLERS.filter(x => x.id !== target.id).map(x => ({ x, s: getMatchupScore(target, x).score })).filter(o => o.s >= 16).sort((a,b) => b.s - a.s).slice(0, 5);
+        const bestMaps = MAPS.filter(m => m.topIds.includes(target.id)).slice(0, 4);
+        const apiExtra = target.gadgets.length ? `<li><strong>BrawlAPI способности:</strong> ${target.gadgets.join(" / ")} • ${target.starPowers.join(" / ")}</li>` : "";
+
+        return `<h4>⚡ Разбор бойца: ${target.ru} (${target.en}) — ★${target.stars} AshBS</h4>
+            <ul>
+                <li><strong>Класс и сила в мете:</strong> ${CLASS_RU[target.cls]} (${target.stars >= 5 ? "Топ рангового" : target.stars === 4 ? "Сильный ситуативный/ласт-пик" : "Слаб в текущей мете"}).</li>
+                <li><strong>Оптимальный билд:</strong> ${target.build} • Снаряжения: Урон + Щит${target.tags.includes("bush") ? " / Скорость в кустах" : ""}.</li>
+                ${apiExtra}
+                <li><strong>Кого закрывает:</strong> ${beats.length ? beats.map(o => o.x.ru).join(", ") : "силён через контроль линий и темп"}.</li>
+                <li><strong>Опасайтесь контрпиков:</strong> ${counters.length ? counters.map(o => o.x.ru).join(", ") : "универсальный флекс без жёстких контрпиков"}.</li>
+                <li><strong>Лучшие карты:</strong> ${bestMaps.length ? bestMaps.map(m => `${m.ru} (${MODE_META[m.mode].short})`).join(", ") : "ситуативно под пик соперника"}.</li>
+            </ul>`;
+    }
+
+    // CASE B: Bans advice
+    if (wantsBan) {
+        const prevMode = state.mode;
+        state.mode = "bans";
+        const topBans = getTopRecommendations(5);
+        state.mode = prevMode;
+        return `<h4>🚫 Топ-5 банов на «${map.ru}» (${mm.name} • ${mod.icon} ${mod.name})</h4>
+            <ul>${topBans.map((r, i) => `<li><strong>#${i+1} ${r.b.ru} (${r.b.en})</strong> [★${r.b.stars}] — ${r.reason}.</li>`).join("")}</ul>
+            <p><strong>Приоритет:</strong> если у вас <b>${state.firstPick === "blue" ? "1-й пик" : "2-й пик"}</b>, ${state.firstPick === "blue" ? "оставьте 1 открытую имбу под себя (например, " + topBans[0].b.ru + "), а баньте её жёстких контров" : "обязательно закрывайте банами топ-1 и топ-2 карты, чтобы враг не забрал их фёрст-пиком"}.</p>`;
+    }
+
+    // CASE C: Builds & Lanes
+    if (wantsBuild) {
+        if (!bp.length) {
+            const sample = getTopRecommendations(3);
+            return `<h4>⚡ Билды топ-пиков на «${map.ru}»</h4>
+                <p>В вашей команде пока нет выбранных бойцов. Вот сборки для лучших пиков на эту карту:</p>
+                <ul>${sample.map(r => `<li><strong>${r.b.ru}:</strong> ${r.b.build} • Урон + Щит${map.style.includes("Кусты") ? " / Зрение" : ""}.</li>`).join("")}</ul>`;
+        }
+        const lanes = ["Мид (Центр)", "Левый фланг", "Правый фланг"];
+        const sorted = [...bp].sort((a, b) => ((b.tags.includes("sniper") || b.tags.includes("support") || b.tags.includes("controller")) ? 1 : 0) - ((a.tags.includes("sniper") || a.tags.includes("support") || a.tags.includes("controller")) ? 1 : 0));
+        return `<h4>⚡ Билды и распределение по линиям • ${map.ru}</h4>
+            <ul>${sorted.map((b, i) => `<li><strong>${lanes[i] || "Фланг"} — ${b.ru}:</strong> ${b.build}${b.gadgets.length ? ` <span class="text-sky-300">(${b.gadgets[0]})</span>` : ""} • Снаряжения: Урон + ${map.style.includes("Кусты") ? "Зрение/Скорость" : "Щит"}.</li>`).join("")}</ul>
+            <p><strong>Совет по модификатору (${mod.name}):</strong> ${mod.desc}.</p>`;
+    }
+
+    // CASE D: Win Chances & Game Plan
+    if (wantsWin) {
+        const pct = computeWinProbability();
+        const warns = getDraftWarnings();
+        return `<h4>🎯 Шансы на победу и план игры (${map.ru} • ${mod.name})</h4>
+            <p>Расчётный винрейт: <strong class="${pct>=50?"text-emerald-400":"text-rose-400"}">Синие ${pct}%</strong> vs <strong>Красные ${100-pct}%</strong>.</p>
+            <ul>
+                <li><strong>Ваш состав:</strong> ${bp.length ? bp.map(b => `${b.ru} (★${b.stars})`).join(", ") : "ещё не собран"}.</li>
+                <li><strong>Вражеский состав:</strong> ${rp.length ? rp.map(b => `${b.ru} (★${b.stars})`).join(", ") : "ещё не собран"}.</li>
+                <li><strong>Win-Condition:</strong> ${map.mode==="hs" ? "Давите сейф через размен, не уходите в глухую оборону втроём и контрите дайвы Нори/Мелоди." : map.mode==="ko"||map.mode==="bn" ? "Держите дистанцию, не форсируйте ранние размены и копите гиперзаряд к сужению дыма." : "Возьмите контроль центра первым супером и запирайте соперника кросс-фаером."}</li>
+                ${warns.map(w => `<li>${w.text}</li>`).join("")}
+            </ul>`;
+    }
+
+    // CASE E: Meta overview
+    if (wantsMeta) {
+        const top6 = BRAWLERS.filter(b => b.stars === 6).map(b => b.ru).join(", ");
+        const ups = BRAWLERS.filter(b => b.stars === 5 && b.trend === "up").map(b => b.ru).join(", ");
+        return `<h4>★ Мета AshBS — Декабрь 2026 (111 бойцов)</h4>
+            <ul>
+                <li><strong>6★ Абсолютная мета (10):</strong> ${top6}.</li>
+                <li><strong>Главные взлёты в 5★ (▲):</strong> ${ups} + новинка <strong>Руби (NEW)</strong>.</li>
+                <li><strong>Танки в мете:</strong> строго на 5–6 пик (лучшие — <strong>Эль Примо, Хэнк, Эш</strong> в 4★).</li>
+                <li><strong>1★ (избегать):</strong> Динамайк, Гром, Сэм, Джеки, Клэнси, Джесси, Мико, Пэм, Венди.</li>
+            </ul>`;
+    }
+
+    // CASE F: Modifier explanation
+    if (wantsMod) {
+        const modTop = getTopRecommendations(5);
+        return `<h4>🎲 Модификатор: ${mod.icon} ${mod.name}</h4>
+            <p>${mod.desc}.</p>
+            <ul>${modTop.map((r,i) => `<li><strong>#${i+1} ${r.b.ru}</strong> [★${r.b.stars}] — ${r.reason}</li>`).join("")}</ul>`;
+    }
+
+    // DEFAULT CASE: Counterpick / Next step recommendation for current draft state
+    const next = getNextPickSlot();
+    const who = state.mode === "bans" ? "фазы БАНА" : (next ? (next.team === "blue" ? "ВАШЕГО ХОДА (Синие)" : "хода ВРАГА (Красные)") : "завершённого драфта");
+    const recs = getTopRecommendations(4);
+    const warns = getDraftWarnings();
+    return `<h4>🧠 Pro-разбор для ${who} на «${map.ru}» (${mod.icon} ${mod.name})</h4>
+        <ul>${recs.map((r, i) => `<li><strong>#${i+1} ${r.b.ru} (${r.b.en})</strong> [★${r.b.stars}] — ${r.reason}. <span class="text-slate-400">Билд: ${r.b.build}</span></li>`).join("")}</ul>
+        ${rp.length ? `<p><strong>Учтены враги:</strong> ${rp.map(e => `${e.ru} (${CLASS_RU[e.cls]})`).join(", ")}.</p>` : `<p><strong>Совет на ранний пик:</strong> берите надёжного флекса 6★/5★ без жёстких контрпиков (Честер, Лу, Рэй, Гас, Джанет).</p>`}
+        ${warns.length ? `<p>${warns.map(w => w.text).join(" • ")}</p>` : ""}`;
+}
+
+/* Strict 10-second total AbortController Gemini fetch */
+async function fetchGeminiWithTimeout(ctxText, sysText, totalTimeoutMs = 10000) {
+    const apiKey = getStoredGeminiKey();
+    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const payload = {
+        contents: [{ parts: [{ text: ctxText }] }],
+        systemInstruction: { parts: [{ text: sysText }] }
+    };
+
+    const deadline = Date.now() + totalTimeoutMs;
+    const retryDelays = [1000, 2000];
+
+    for (let attempt = 0; attempt <= retryDelays.length; attempt++) {
+        const remaining = deadline - Date.now();
+        if (remaining <= 400) {
+            throw new Error("таймаут 10с");
+        }
+
+        const controller = new AbortController();
+        const timerId = setTimeout(() => controller.abort(), remaining);
+
+        try {
+            const res = await fetch(apiUrl, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload),
+                signal: controller.signal
+            });
+
+            if (!res.ok) {
+                if ((res.status === 429 || res.status >= 500) && attempt < retryDelays.length) {
+                    const waitMs = Math.min(retryDelays[attempt], Math.max(0, deadline - Date.now() - 1200));
+                    if (waitMs > 0) {
+                        await new Promise(r => setTimeout(r, waitMs));
+                        continue;
+                    }
+                }
+                if (res.status === 400 || res.status === 401 || res.status === 403) {
+                    throw new Error(apiKey ? `ключ отклонён (HTTP ${res.status})` : "нужен API-ключ в ⚙ ИИ");
+                }
+                if (res.status === 404) throw new Error("модель недоступна (404)");
+                if (res.status === 429) throw new Error("лимит запросов (429)");
+                throw new Error(`ошибка сервера (${res.status})`);
+            }
+
+            const data = await res.json();
+            const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!reply || !reply.trim()) {
+                throw new Error("пустой ответ от Gemini");
+            }
+            return reply.trim();
+        } catch (err) {
+            if (err && err.name === "AbortError") {
+                throw new Error("таймаут 10с");
+            }
+            if (err instanceof TypeError) {
+                throw new Error("ошибка сети / CORS");
+            }
+            throw err;
+        } finally {
+            clearTimeout(timerId);
+        }
+    }
+    throw new Error("таймаут 10с");
+}
+
+async function sendCoachMessage(userLabel, promptText, intentOverride = null) {
+    if (state.isAiLoading) {
+        showToast("Дождитесь текущего ответа...");
+        return;
+    }
+
+    const sendBtn = document.getElementById("aiSendBtn");
+    state.isAiLoading = true;
+    if (sendBtn) sendBtn.disabled = true;
+
+    // 1. Add user bubble
+    state.chatHistory.push({ role: "user", text: userLabel });
+
+    // 2. Instant Local Pro-Coach mode (0ms)
+    if (state.aiMode === "local") {
+        try {
+            const localHtml = buildSmartLocalReply(promptText, intentOverride);
+            state.chatHistory.push({
+                role: "assistant",
+                source: "local",
+                html: localHtml,
+                note: "⚡ Мгновенный локальный Pro-движок (0мс)"
+            });
+            renderChatLog();
+        } finally {
+            state.isAiLoading = false;
+            if (sendBtn) sendBtn.disabled = false;
+        }
+        return;
+    }
+
+    // 3. Gemini + Auto-Fallback mode (NEVER hangs on thinking bubble)
+    const loadingMsg = { role: "assistant", loading: true };
+    state.chatHistory.push(loadingMsg);
+    renderChatLog();
+
+    const map = MAPS.find(m => m.id === state.mapId);
+    const mod = MODIFIERS.find(m => m.id === state.modifier);
+    const fmt = a => a.filter(Boolean).map(id => `${BRAWLER_MAP[id].ru} (${BRAWLER_MAP[id].en}, ★${BRAWLER_MAP[id].stars})`).join(", ") || "нет";
+
+    const sysText = `Ты киберспортивный тренер Brawl Stars (мета декабрь 2026 AshBS, 111 бойцов: 6★ — Громожабы, Честер, Лу, Рико, Мистер П., Мелоди, Винс ▲, Нори ▲, Вольт ▲, Рэй NEW; 5★ топ — Алли ▲, Джанет ▲, Чак ▲, Отис ▲, Гас ▲, Кольт ▲, Руби NEW; 1★ — Динамайк, Гром, Сэм, Джеки, Клэнси, Джесси, Мико, Пэм, Венди). Отвечай на русском, кратко и конкретно, используй ### заголовки, списки "- " и **жирный**.`;
+    const ctxText = `Карта: ${map.ru} (${map.en}, ${MODE_META[map.mode].name}, ${map.style}). Модификатор: ${mod.name} (${mod.desc}). 1-й пик: ${state.firstPick==="blue"?"Синие":"Красные"}.
+Баны: ${fmt([...state.blueBans, ...state.redBans])}.
+Синие (мы): ${fmt(state.bluePicks)}.
+Красные (враг): ${fmt(state.redPicks)}.
+Вопрос игрока: ${promptText}`;
+
+    try {
+        const reply = await fetchGeminiWithTimeout(ctxText, sysText, 10000);
+        const idx = state.chatHistory.indexOf(loadingMsg);
+        if (idx !== -1) {
+            state.chatHistory[idx] = {
+                role: "assistant",
+                source: "gemini",
+                html: formatAiMarkdown(reply),
+                note: `✨ Gemini AI • ${map.ru} (${mod.name})`
+            };
+        }
+    } catch (err) {
+        const reason = (err && err.message) ? err.message : "нет соединения";
+        const localHtml = buildSmartLocalReply(promptText, intentOverride);
+        const idx = state.chatHistory.indexOf(loadingMsg);
+        if (idx !== -1) {
+            state.chatHistory[idx] = {
+                role: "assistant",
+                source: "local",
+                html: localHtml,
+                note: `⚡ Ответил локальный Pro-движок (Gemini: ${reason})`
+            };
+        }
+    } finally {
+        state.isAiLoading = false;
+        if (sendBtn) sendBtn.disabled = false;
+        renderChatLog();
+    }
+}
+
+function runCoach(type) {
+    const mapCfg = {
+        pick: { label: "🧠 Разбор контрпика", prompt: "Дай топ-3 контрпика на текущий шаг драфта по мете AshBS декабря 2026, объясни матчапы." },
+        builds: { label: "⚡ Билды и Лайны", prompt: "Распиши гаджеты, звёздные силы, 2 снаряжения и распределение по линиям для Синей команды." },
+        wincon: { label: "🎯 Шансы и План", prompt: "Оцени шансы Синих vs Красных в процентах и дай чёткий план на победу." },
+        bans: { label: "🚫 Кого банить?", prompt: "Назови топ-5 банов на эту карту и модификатор с учётом очерёдности пика." }
+    };
+    const cfg = mapCfg[type] || mapCfg.pick;
+    sendCoachMessage(cfg.label, cfg.prompt, type);
+}
+
+function quickOpenCoach(type) {
+    switchTab("ai");
+    runCoach(type);
+}
+
+function askCustomQuestion() {
+    const inp = document.getElementById("aiQuestion");
+    const q = inp.value.trim();
+    if (!q) return;
+    inp.value = "";
+    sendCoachMessage(q, q, null);
+}
+
+async function testGeminiConnection() {
+    const btn = document.getElementById("testApiBtn");
+    const box = document.getElementById("apiTestStatus");
+    const inputVal = document.getElementById("geminiKeyInput").value.trim();
+    if (inputVal) localStorage.setItem("bd_gemini_key", inputVal);
+
+    btn.disabled = true;
+    btn.textContent = "⏳ Проверка...";
+    box.className = "text-[11px] font-bold px-2.5 py-2 rounded-xl border mb-2.5 bg-sky-500/10 border-sky-400/35 text-sky-200";
+    box.textContent = "Отправляю тестовый запрос к Gemini (таймаут 10с)...";
+
+    try {
+        await fetchGeminiWithTimeout("Ответь одним словом: ОК", "Ты тестовый ассистент.", 10000);
+        box.className = "text-[11px] font-bold px-2.5 py-2 rounded-xl border mb-2.5 bg-emerald-500/15 border-emerald-400/45 text-emerald-300";
+        box.textContent = "✅ Соединение с Gemini работает отлично!";
+    } catch (err) {
+        box.className = "text-[11px] font-bold px-2.5 py-2 rounded-xl border mb-2.5 bg-amber-500/15 border-amber-400/45 text-amber-200";
+        box.textContent = `⚠ Gemini недоступен (${err.message || "ошибка"}). Автоматически работает локальный Pro-движок.`;
+    } finally {
+        btn.disabled = false;
+        btn.textContent = "🔌 Проверить соединение";
+    }
+}
+
+/* ============================================================================
+   9. MODALS, NAVIGATION, CLIPBOARD & BRAWLAPI SYNC
+   ============================================================================ */
+function openModal(id) { const m = document.getElementById(id); m.classList.remove("hidden"); m.classList.add("flex"); }
+function closeModal(id) { const m = document.getElementById(id); m.classList.add("hidden"); m.classList.remove("flex"); }
+
+function openMapModal() { renderMapModal(); openModal("mapModal"); }
+function renderMapModal() {
+    const modes = [["ALL","Все 24"], ...Object.entries(MODE_META).map(([k,v]) => [k, v.short])];
+    document.getElementById("mapModeFilters").innerHTML = modes.map(([k,v]) =>
+        `<button onclick="state.mapModeFilter='${k}';renderMapModal();"
+                 class="px-3 py-1 rounded-full text-[11px] font-extrabold whitespace-nowrap border transition
+                        ${state.mapModeFilter===k ? "bg-gold text-obsidian border-gold" : "bg-obsidian text-slate-400 border-white/10 hover:text-white"}">${v}</button>`
+    ).join("");
+    const list = state.mapModeFilter === "ALL" ? MAPS : MAPS.filter(m => m.mode === state.mapModeFilter);
+    document.getElementById("mapListGrid").innerHTML = list.map(m => `
+        <button onclick="state.mapId='${m.id}';closeModal('mapModal');renderAll();showToast('🗺 Карта: ${m.ru}');"
+                class="bg-card2 border-[1.5px] ${m.id===state.mapId?'border-gold':'border-white/10 hover:border-gold/60'} rounded-xl overflow-hidden text-left transition">
+            <div class="aspect-[3/4] w-full bg-obsidian overflow-hidden">${mapPreviewHTML(m)}</div>
+            <div class="p-1.5">
+                <div class="text-[10.5px] font-black text-white truncate">${m.ru}</div>
+                <div class="text-[9px] text-slate-400 truncate">${m.style}</div>
+            </div>
+        </button>`).join("");
+}
+
+function openPoolModal() { renderPoolModal(); openModal("poolModal"); }
+function renderPoolModal() {
+    const btn = document.getElementById("modalOnlyMineBtn");
+    btn.className = state.onlyMine
+        ? "px-3 py-1.5 rounded-xl text-xs font-black border bg-emerald-500/20 border-emerald-400 text-emerald-300"
+        : "px-3 py-1.5 rounded-xl text-xs font-black border bg-obsidian border-white/15 text-slate-300";
+    btn.textContent = state.onlyMine ? "✓ Только мои (ВКЛ)" : "Только мои (ВЫКЛ)";
+
+    const sorted = [...BRAWLERS].sort((a,b) => (b.stars-a.stars) || a.ru.localeCompare(b.ru,"ru"));
+    document.getElementById("poolGrid").innerHTML = sorted.map(b => {
+        const isOwned = ownedPool.includes(b.id), isHc = hcPool.includes(b.id);
+        return `<div onclick="cyclePoolItem(${b.id})"
+                     class="p-1 rounded-xl border-[1.5px] text-center cursor-pointer transition
+                            ${isHc ? "bg-purple-500/15 border-purple-400 opacity-100" : isOwned ? "bg-emerald-500/12 border-emerald-400/70 opacity-100" : "bg-obsidian border-white/10 opacity-40"}">
+            <div class="aspect-square rounded-lg overflow-hidden mb-1">${avatarHTML(b)}</div>
+            <div class="text-[9px] font-extrabold text-white truncate">${isHc ? "✦ " : ""}${b.ru}</div>
+        </div>`;
+    }).join("");
+}
+function cyclePoolItem(id) {
+    const own = ownedPool.includes(id), hc = hcPool.includes(id);
+    if (!own) ownedPool.push(id);
+    else if (!hc) hcPool.push(id);
+    else { ownedPool = ownedPool.filter(x => x !== id); hcPool = hcPool.filter(x => x !== id); }
+    localStorage.setItem("bp_pool_v2", JSON.stringify(ownedPool));
+    localStorage.setItem("bp_hc_v2", JSON.stringify(hcPool));
+    renderPoolModal(); renderAll();
+}
+function applyPoolPreset(p) {
+    if (p === "meta") { ownedPool = BRAWLERS.filter(b => b.stars >= 5).map(b => b.id); hcPool = [...ownedPool]; }
+    else if (p === "all") ownedPool = BRAWLERS.map(b => b.id);
+    else { ownedPool = []; hcPool = []; }
+    localStorage.setItem("bp_pool_v2", JSON.stringify(ownedPool));
+    localStorage.setItem("bp_hc_v2", JSON.stringify(hcPool));
+    renderPoolModal(); renderAll(); showToast("Пул обновлён!");
+}
+
+function openSettingsModal() {
+    document.getElementById("geminiKeyInput").value = getStoredGeminiKey();
+    const box = document.getElementById("apiTestStatus");
+    if (box) box.className = "hidden text-[11px] font-bold px-2.5 py-2 rounded-xl border mb-2.5";
+    document.getElementById("settingsModList").innerHTML = MODIFIERS.map(m => `
+        <button onclick="state.modifier='${m.id}';openSettingsModal();renderAll();showToast('${m.icon} ${m.name}');"
+                class="p-2.5 rounded-xl border text-left transition flex items-center justify-between gap-2
+                       ${state.modifier===m.id ? "bg-purple-500/20 border-purple-400 text-white" : "bg-obsidian border-white/10 text-slate-300 hover:border-white/25"}">
+            <div>
+                <div class="text-xs font-black">${m.icon} ${m.name}</div>
+                <div class="text-[10px] text-slate-400 mt-0.5">${m.desc}</div>
+            </div>
+            ${state.modifier===m.id ? `<span class="text-purple-300 font-black text-xs">✓</span>` : ""}
+        </button>`).join("");
+    openModal("settingsModal");
+}
+function saveApiKey() {
+    const v = document.getElementById("geminiKeyInput").value.trim();
+    if (v) localStorage.setItem("bd_gemini_key", v);
+    else { localStorage.removeItem("bd_gemini_key"); localStorage.removeItem("bp_gemini_key"); }
+    closeModal("settingsModal"); showToast("Настройки сохранены");
+}
+function clearApiKey() {
+    localStorage.removeItem("bd_gemini_key");
+    localStorage.removeItem("bp_gemini_key");
+    document.getElementById("geminiKeyInput").value = "";
+    showToast("Ключ удалён");
+}
+
+function openDossier(id) {
+    const b = BRAWLER_MAP[id];
+    const counteredBy = BRAWLERS.filter(x => x.id !== b.id).map(x => ({ x, s: getMatchupScore(x, b).score })).filter(o => o.s >= 16).sort((a,c) => c.s - a.s).slice(0, 6);
+    const beats = BRAWLERS.filter(x => x.id !== b.id).map(x => ({ x, s: getMatchupScore(b, x).score })).filter(o => o.s >= 16).sort((a,c) => c.s - a.s).slice(0, 6);
+    const bestMaps = MAPS.filter(m => m.topIds.includes(b.id)).slice(0, 5);
+
+    document.getElementById("dossierContent").innerHTML = `
+        <div class="flex items-center justify-between pb-2.5 mb-3 border-b border-white/10">
+            <h3 class="text-sm font-black text-white">Досье бойца</h3>
+            <button onclick="closeModal('dossierModal')" class="w-8 h-8 rounded-lg bg-card2 text-slate-300 hover:text-white font-bold">✕</button>
+        </div>
+        <div class="flex items-center gap-3 mb-3">
+            <div class="w-16 h-16 rounded-2xl overflow-hidden border-2 border-gold shrink-0 bg-obsidian">${avatarHTML(b)}</div>
+            <div class="min-w-0">
+                <div class="text-base font-black text-white">${b.ru} <span class="text-xs text-slate-400">(${b.en})</span></div>
+                <div class="text-xs text-gold font-extrabold">${"★".repeat(b.stars)} (${b.stars}/6 AshBS) • ${CLASS_RU[b.cls]}</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">${b.build}</div>
+            </div>
+        </div>
+        <div class="p-2.5 rounded-xl bg-obsidian/80 border border-white/10 mb-3">
+            <div class="text-[10px] font-black uppercase text-amber-300 mb-1.5">⭐ Ручная правка тира (1★–6★)</div>
+            <div class="grid grid-cols-6 gap-1.5">
+                ${[1,2,3,4,5,6].map(s => `<button onclick="setCustomStar(${b.id},${s})" class="py-1.5 rounded-lg text-xs font-black border ${b.stars===s?'bg-gold text-obsidian border-yellow-200':'bg-card border-white/10 text-slate-300'}">${s}★</button>`).join("")}
+            </div>
+        </div>
+        ${b.gadgets.length ? `<div class="p-2.5 rounded-xl bg-obsidian/80 border border-white/10 mb-3 text-xs text-slate-300"><b>Гаджеты:</b> ${b.gadgets.join(" / ")}<br><b>Звёздные силы:</b> ${b.starPowers.join(" / ")}</div>` : ""}
+        <div class="mb-3">
+            <div class="text-[10px] font-black uppercase text-rose-400 mb-1.5">🛡 Кем контрить ${b.ru}</div>
+            <div class="flex flex-wrap gap-1.5">${counteredBy.map(o => `<span class="inline-flex items-center gap-1.5 pr-2.5 pl-1 py-0.5 rounded-full bg-card2 border border-white/10 text-[11px] font-bold"><span class="w-5 h-5 rounded-full overflow-hidden inline-block">${avatarHTML(o.x)}</span>${o.x.ru}</span>`).join("") || `<span class="text-xs text-slate-400">Универсальный флекс</span>`}</div>
+        </div>
+        <div class="mb-3">
+            <div class="text-[10px] font-black uppercase text-emerald-400 mb-1.5">⚔ Кого закрывает ${b.ru}</div>
+            <div class="flex flex-wrap gap-1.5">${beats.map(o => `<span class="inline-flex items-center gap-1.5 pr-2.5 pl-1 py-0.5 rounded-full bg-card2 border border-white/10 text-[11px] font-bold"><span class="w-5 h-5 rounded-full overflow-hidden inline-block">${avatarHTML(o.x)}</span>${o.x.ru}</span>`).join("") || `<span class="text-xs text-slate-400">Силён контролем</span>`}</div>
+        </div>
+        <div class="mb-4">
+            <div class="text-[10px] font-black uppercase text-amber-400 mb-1.5">🗺 Лучшие карты</div>
+            <div class="flex flex-wrap gap-1.5">${bestMaps.map(m => `<button onclick="closeModal('dossierModal');selectMapAndDraft('${m.id}');" class="px-2.5 py-1 rounded-full bg-card2 hover:border-gold border border-white/10 text-[11px] font-bold text-slate-200">${m.ru}</button>`).join("") || `<span class="text-xs text-slate-400">Ситуативен под пик врага</span>`}</div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+            <button onclick="closeModal('dossierModal');selectBrawler(${b.id});" class="py-2.5 rounded-xl font-black text-xs text-white bg-gradient-to-r from-[#1f78ff] to-[#1148b0]">+ Выбрать</button>
+            <button onclick="closeModal('dossierModal');quickBan(${b.id});" class="py-2.5 rounded-xl font-black text-xs text-white bg-gradient-to-r from-[#e8324b] to-[#9f1239]">× Забанить</button>
+        </div>`;
+    openModal("dossierModal");
+}
+function setCustomStar(id, s) {
+    BRAWLER_MAP[id].stars = s;
+    tierOverrides[id] = s;
+    localStorage.setItem("bp_tier_overrides", JSON.stringify(tierOverrides));
+    openDossier(id); renderAll();
+}
+function resetTierOverrides() {
+    localStorage.removeItem("bp_tier_overrides");
+    for (const b of BRAWLERS) b.stars = b.defaultStars;
+    renderAll(); showToast("Тиры сброшены к AshBS Дек 2026");
+}
+
+function switchTab(tab) {
+    state.activeTab = tab;
+    ["draft","ai","meta","maps","pro"].forEach(t => {
+        document.getElementById("view-" + t).classList.toggle("hidden", t !== tab);
+        const nav = document.getElementById("nav-" + t);
+        nav.className = t === tab
+            ? "flex flex-col items-center justify-center py-1 rounded-xl text-gold bg-gold/12 transition"
+            : "flex flex-col items-center justify-center py-1 rounded-xl text-slate-400 hover:text-white transition";
+    });
+    if (tab === "ai") renderAIContext();
+    if (tab === "meta") renderTierList();
+    if (tab === "maps") renderMapsTab();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function savePlayerTag() {
+    const val = document.getElementById("tagInput").value.trim().replace(/^#/,"").toUpperCase();
+    document.getElementById("tagInput").value = val;
+    localStorage.setItem("bp_player_tag", val);
+    if (val) showToast(`Тег #${val} сохранён`);
+}
+function onSearchInput() {
+    state.search = document.getElementById("searchInput").value;
+    document.getElementById("searchClear").classList.toggle("hidden", !state.search);
+    renderGrid();
+}
+function clearSearch() { document.getElementById("searchInput").value=""; state.search=""; document.getElementById("searchClear").classList.add("hidden"); renderGrid(); }
+
+function initClassFilters() {
+    const items = [["ALL","Все"], ["TOP","🔥 Топ-6"], ...Object.entries(CLASS_RU)];
+    let html = items.map(([k,v]) =>
+        `<button onclick="state.classFilter='${k}';initClassFilters();renderGrid();"
+                 class="px-3 py-1 rounded-full text-[11px] font-extrabold whitespace-nowrap border transition
+                        ${state.classFilter===k ? "bg-gold text-obsidian border-gold" : "bg-card text-slate-400 border-white/10 hover:text-white"}">${v}</button>`
+    ).join("");
+    html += `<button onclick="toggleOnlyMine()"
+                     class="px-3 py-1 rounded-full text-[11px] font-extrabold whitespace-nowrap border transition
+                            ${state.onlyMine ? "bg-emerald-500/20 text-emerald-300 border-emerald-400" : "bg-card text-slate-400 border-white/10 hover:text-white"}">⚡ Только мои</button>`;
+    document.getElementById("classFilters").innerHTML = html;
+}
+
+function copyDraftSummary() {
+    const map = MAPS.find(m => m.id === state.mapId), mod = MODIFIERS.find(m => m.id === state.modifier);
+    const fmt = a => a.filter(Boolean).map(id => BRAWLER_MAP[id].ru).join(", ") || "—";
+    const txt = `⚔ BrawlProdigy AI — ${map.ru} (${MODE_META[map.mode].name} | ${mod.name})\n🚫 Баны: ${fmt([...state.blueBans,...state.redBans])}\n🔵 Синие: ${fmt(state.bluePicks)}\n🔴 Красные: ${fmt(state.redPicks)}\n📊 Шансы Синих: ${computeWinProbability()}%`;
+    try {
+        const ta = document.createElement("textarea");
+        ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select(); document.execCommand("copy");
+        document.body.removeChild(ta);
+        showToast("📋 Драфт скопирован!");
+    } catch (e) { showToast("Не удалось скопировать"); }
+}
+
+let toastTimer = null;
+function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.remove("opacity-0", "translate-y-4");
+    t.classList.add("opacity-100", "translate-y-0");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.classList.add("opacity-0", "translate-y-4"); t.classList.remove("opacity-100", "translate-y-0"); }, 2100);
+}
+
+async function syncBrawlAPI() {
+    try {
+        const [bRes, mRes] = await Promise.all([
+            fetch("https://api.brawlify.com/v1/brawlers"),
+            fetch("https://api.brawlify.com/v1/maps")
+        ]);
+        if (bRes.ok) {
+            const bd = await bRes.json();
+            if (Array.isArray(bd.list)) {
+                const byId = Object.fromEntries(bd.list.map(x => [x.id, x]));
+                const byName = Object.fromEntries(bd.list.map(x => [x.name.toLowerCase(), x]));
+                let cnt = 0;
+                for (const b of BRAWLERS) {
+                    const r = byId[b.id] || byName[b.en.toLowerCase()];
+                    if (r) {
+                        if (r.imageUrl) b.img = r.imageUrl;
+                        if (r.imageUrl2) b.imgAlt = r.imageUrl2;
+                        if (Array.isArray(r.gadgets)) b.gadgets = r.gadgets.map(g => g.name);
+                        if (Array.isArray(r.starPowers)) b.starPowers = r.starPowers.map(s => s.name);
+                        cnt++;
+                    }
+                }
+                document.getElementById("apiPill").className = "flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10.5px] font-extrabold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35";
+                document.getElementById("apiDot").className = "w-1.5 h-1.5 rounded-full bg-emerald-400";
+                document.getElementById("apiStatusText").textContent = `API ${cnt}`;
+            }
+        }
+        if (mRes.ok) {
+            const md = await mRes.json();
+            if (Array.isArray(md.list)) {
+                for (const item of md.list) {
+                    if (item.name && item.imageUrl) MAP_IMG_CACHE[item.name.toLowerCase()] = item.imageUrl;
+                }
+            }
+        }
+        renderAll();
+    } catch (e) {}
+}
+
+window.onload = function () {
+    const urlTag = new URLSearchParams(location.search).get("tag");
+    const savedTag = urlTag || localStorage.getItem("bp_player_tag") || "";
+    if (savedTag) {
+        const clean = savedTag.replace(/^#/,"").toUpperCase();
+        document.getElementById("tagInput").value = clean;
+        if (urlTag) localStorage.setItem("bp_player_tag", clean);
+    }
+    initClassFilters();
+    renderAiModeToggle();
+    renderChatLog();
+    renderAll();
+    syncBrawlAPI();
+};
+</script>
+</body>
+</html>
